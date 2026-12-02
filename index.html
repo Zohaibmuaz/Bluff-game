@@ -1,24 +1,25 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BLUFF — Premium Online Multiplayer Card Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BLUFF — Online Multiplayer Card Game</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- MQTT.js for Zero-Setup Online Multiplayer (WSS) -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-  <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Inter Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <style>
     :root {
-      --felt-light: #0d5c3e;
-      --felt-mid: #083b27;
-      --felt-dark: #031910;
-      --gold: #f59e0b;
-      --gold-light: #fde047;
+      --bg-top: #082f23;
+      --bg-mid: #051f18;
+      --bg-deep: #03110d;
+      --accent: #f59e0b;
+      --accent-soft: #fde047;
     }
 
     * {
@@ -33,56 +34,51 @@
       width: 100%;
       height: 100dvh;
       overflow: hidden;
-      font-family: 'Inter', sans-serif;
-      background: radial-gradient(ellipse at 50% 35%, var(--felt-light) 0%, var(--felt-mid) 48%, var(--felt-dark) 100%);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(ellipse at 50% 25%, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-deep) 100%);
       color: #f8fafc;
     }
 
-    .font-display {
-      font-family: 'Cinzel', serif;
-    }
-
-    /* Casino Felt Texture & Table Trim */
-    .casino-felt {
+    /* Subtle Modern Felt Texture */
+    .felt-surface {
       background-image:
-        radial-gradient(ellipse at 50% 38%, rgba(16, 185, 129, 0.16) 0%, rgba(3, 25, 16, 0.88) 82%),
-        repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 2px, transparent 2px, transparent 5px);
+        radial-gradient(ellipse at 50% 35%, rgba(16, 185, 129, 0.12) 0%, rgba(3, 17, 13, 0.85) 85%),
+        radial-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 16px 16px;
     }
 
-    .table-oval {
-      background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.15) 0%, rgba(4, 32, 21, 0.65) 100%);
-      border: 2px solid rgba(251, 191, 36, 0.28);
-      box-shadow:
-        inset 0 0 40px rgba(0, 0, 0, 0.45),
-        0 0 0 6px rgba(2, 18, 11, 0.55),
-        0 12px 30px rgba(0, 0, 0, 0.5);
+    /* Minimalist Glass Surfaces */
+    .glass-card {
+      background: rgba(10, 18, 22, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
     }
 
-    /* Glassmorphic Panels */
-    .glass-panel {
-      background: rgba(7, 15, 24, 0.78);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(251, 191, 36, 0.22);
+    .glass-pill {
+      background: rgba(8, 16, 20, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
-    /* Realistic Playing Cards */
+    /* Crisp High-Contrast Playing Cards */
     .playing-card {
       position: relative;
-      width: 72px;
-      height: 104px;
-      background: linear-gradient(165deg, #ffffff 0%, #f1f5f9 100%);
-      border-radius: 11px;
-      box-shadow: -3px 5px 12px rgba(0, 0, 0, 0.52), inset 0 0 0 1px rgba(15, 23, 42, 0.12);
+      width: 66px;
+      height: 96px;
+      background: linear-gradient(170deg, #ffffff 0%, #f1f5f9 100%);
+      border-radius: 10px;
+      box-shadow: -2px 4px 10px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(15, 23, 42, 0.1);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 5px 7px;
+      padding: 5px 6px;
       flex-shrink: 0;
       cursor: pointer;
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
-      margin-left: -22px;
-      border: 2.5px solid transparent;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+      margin-left: var(--card-overlap, -22px);
+      border: 2px solid transparent;
     }
 
     .playing-card:first-child {
@@ -90,42 +86,72 @@
     }
 
     .playing-card.selected {
-      transform: translateY(-22px) scale(1.05);
+      transform: translateY(-20px) scale(1.04);
       border-color: #fbbf24;
-      box-shadow: 0 12px 24px rgba(251, 191, 36, 0.42), 0 6px 14px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 10px 22px rgba(251, 191, 36, 0.38), 0 6px 14px rgba(0, 0, 0, 0.65);
       z-index: 40 !important;
     }
 
     .playing-card .sel-badge {
       position: absolute;
-      top: -10px;
-      right: -8px;
-      min-width: 22px;
-      height: 22px;
-      padding: 0 5px;
+      top: -9px;
+      right: -7px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 4px;
       border-radius: 9999px;
       background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
       color: #0f172a;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 900;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.55);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
       border: 1.5px solid #0f172a;
     }
 
     .card-red { color: #dc2626; }
     .card-black { color: #0f172a; }
 
-    /* Crimson & Gold Patterned Card Back */
+    /* Mini Card Preview inside Declare Bottom Sheet */
+    .mini-card {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      flex-shrink: 0;
+    }
+
+    .mini-card-remove {
+      margin-left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.12);
+      color: #475569;
+      font-size: 10px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Sleek Card Back for Center Pile */
     .card-back {
-      width: 62px;
-      height: 90px;
+      width: 56px;
+      height: 80px;
       border-radius: 9px;
-      background: linear-gradient(135deg, #991b1b 0%, #450a0a 100%);
-      border: 2.5px solid #f8fafc;
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+      background: linear-gradient(145deg, #991b1b 0%, #450a0a 100%);
+      border: 2px solid #f8fafc;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
       position: relative;
       overflow: hidden;
     }
@@ -135,10 +161,8 @@
       position: absolute;
       inset: 4px;
       border-radius: 5px;
-      border: 1.5px solid rgba(251, 191, 36, 0.65);
-      background-image:
-        repeating-linear-gradient(45deg, rgba(251, 191, 36, 0.18) 0px, rgba(251, 191, 36, 0.18) 2px, transparent 2px, transparent 8px),
-        repeating-linear-gradient(-45deg, rgba(251, 191, 36, 0.18) 0px, rgba(251, 191, 36, 0.18) 2px, transparent 2px, transparent 8px);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      background-image: repeating-linear-gradient(45deg, rgba(251, 191, 36, 0.14) 0px, rgba(251, 191, 36, 0.14) 2px, transparent 2px, transparent 7px);
     }
 
     .card-back::after {
@@ -148,419 +172,496 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 22px;
-      color: rgba(253, 224, 71, 0.78);
-      text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+      font-size: 18px;
+      color: rgba(253, 224, 71, 0.8);
     }
 
-    /* Throw animation */
-    @keyframes throwIn {
-      0% { transform: translateY(36px) scale(0.75) rotate(-12deg); opacity: 0; }
-      100% { transform: translateY(0) scale(1) rotate(var(--rot, 0deg)); opacity: 1; }
-    }
-    .pile-throw-anim {
-      animation: throwIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    /* Dramatic Reveal Card Flip */
+    /* Inline Reveal Flipping Cards */
     .reveal-card {
-      width: 76px;
-      height: 110px;
+      width: 58px;
+      height: 84px;
       margin-left: 0 !important;
+      padding: 4px 5px;
       opacity: 0;
-      animation: cardFlipPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: cardFlipPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
-
     .reveal-truth {
-      border: 3px solid #10b981 !important;
-      box-shadow: 0 0 18px rgba(16, 185, 129, 0.65), 0 6px 14px rgba(0,0,0,0.6) !important;
+      border: 2.5px solid #10b981 !important;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.55), 0 4px 10px rgba(0, 0, 0, 0.5) !important;
     }
-
     .reveal-lie {
-      border: 3px solid #ef4444 !important;
-      box-shadow: 0 0 18px rgba(239, 68, 68, 0.75), 0 6px 14px rgba(0,0,0,0.6) !important;
+      border: 2.5px solid #ef4444 !important;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.65), 0 4px 10px rgba(0, 0, 0, 0.5) !important;
     }
 
     @keyframes cardFlipPop {
-      0% { transform: perspective(600px) rotateY(90deg) scale(0.7); opacity: 0; }
-      65% { transform: perspective(600px) rotateY(-8deg) scale(1.06); opacity: 1; }
+      0% { transform: perspective(600px) rotateY(90deg) scale(0.75); opacity: 0; }
+      65% { transform: perspective(600px) rotateY(-8deg) scale(1.05); opacity: 1; }
       100% { transform: perspective(600px) rotateY(0deg) scale(1); opacity: 1; }
     }
 
-    /* Active Turn Glow */
-    @keyframes turnPulse {
-      0%, 100% { box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.85), 0 0 16px rgba(251, 191, 36, 0.35); }
-      50% { box-shadow: 0 0 0 3px rgba(253, 224, 71, 1), 0 0 24px rgba(251, 191, 36, 0.7); }
+    @keyframes throwIn {
+      0% { transform: translateY(28px) scale(0.8) rotate(-10deg); opacity: 0; }
+      100% { transform: translateY(0) scale(1) rotate(var(--rot, 0deg)); opacity: 1; }
     }
-    .turn-glow {
-      animation: turnPulse 1.5s infinite;
-    }
-
-    /* Speech Bubble Pop */
-    @keyframes bubblePop {
-      0% { transform: translateY(6px) scale(0.85); opacity: 0; }
-      100% { transform: translateY(0) scale(1); opacity: 1; }
-    }
-    .speech-bubble {
-      animation: bubblePop 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    .pile-throw-anim {
+      animation: throwIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    /* Premium Buttons */
-    .btn-gold {
-      background: linear-gradient(180deg, #fde047 0%, #f59e0b 55%, #d97706 100%);
+    @keyframes handShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .hand-shake {
+      animation: handShake 0.34s ease-in-out;
+    }
+
+    @keyframes sheetSlideUp {
+      0% { transform: translateY(100%); }
+      100% { transform: translateY(0); }
+    }
+    .sheet-animate {
+      animation: sheetSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes timerFlash {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.7; transform: scale(1.05); }
+    }
+    .timer-urgent {
+      animation: timerFlash 0.65s infinite;
+    }
+
+    @keyframes turnGlow {
+      0%, 100% { box-shadow: 0 0 0 1.5px rgba(251, 191, 36, 0.85), 0 0 14px rgba(251, 191, 36, 0.25); }
+      50% { box-shadow: 0 0 0 2.5px rgba(253, 224, 71, 1), 0 0 20px rgba(251, 191, 36, 0.5); }
+    }
+    .active-seat-glow {
+      animation: turnGlow 1.5s infinite;
+    }
+
+    /* Clean Modern Buttons */
+    .btn-primary {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
       color: #0f172a;
-      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4), inset 0 1px 0 rgba(255,255,255,0.5);
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
     }
-    .btn-gold:active { transform: scale(0.97); }
+    .btn-primary:active { transform: scale(0.97); }
 
     .btn-emerald {
       background: linear-gradient(180deg, #34d399 0%, #059669 100%);
       color: #022c22;
-      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255,255,255,0.35);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
     .btn-emerald:active { transform: scale(0.97); }
 
-    .btn-crimson {
-      background: linear-gradient(180deg, #f87171 0%, #dc2626 55%, #991b1b 100%);
+    .btn-danger {
+      background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
       color: #ffffff;
-      box-shadow: 0 4px 16px rgba(220, 38, 38, 0.45), inset 0 1px 0 rgba(255,255,255,0.25);
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.25);
     }
-    .btn-crimson:active { transform: scale(0.97); }
+    .btn-danger:active { transform: scale(0.97); }
 
-    .btn-slate {
-      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
-      color: #f1f5f9;
-      border: 1px solid rgba(255,255,255,0.14);
+    .btn-neutral {
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.12);
     }
-    .btn-slate:active { transform: scale(0.97); }
+    .btn-neutral:active { transform: scale(0.97); }
 
-    /* Hide scrollbars cleanly */
+    /* Hide Scrollbars */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="casino-felt flex flex-col">
+<body class="felt-surface flex flex-col">
 
-  <!-- TOAST CONTAINER -->
-  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] flex flex-col gap-2 w-[90%] max-w-sm pointer-events-none"></div>
+  <!-- TOAST NOTIFICATION STACK -->
+  <div id="toast-container" class="fixed top-3 left-1/2 -translate-x-1/2 z-[90] flex flex-col gap-1.5 w-[90%] max-w-xs pointer-events-none"></div>
 
   <!-- ========================================================= -->
-  <!-- VIEW 1: HOME SCREEN                                       -->
+  <!-- VIEW 1: CLEAN HOME SCREEN                                 -->
   <!-- ========================================================= -->
-  <div id="view-home" class="flex-1 flex flex-col items-center justify-center p-4 overflow-y-auto">
-    <div class="w-full max-w-md glass-panel rounded-3xl p-6 shadow-2xl">
-      <!-- Brand Header -->
-      <div class="text-center mb-6">
-        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 text-slate-950 text-3xl font-black shadow-xl mb-3 border border-amber-200/60">
-          ♠
+  <div id="view-home" class="flex-1 flex flex-col items-center justify-center p-4 overflow-y-auto no-scrollbar">
+    <div class="w-full max-w-sm glass-card rounded-3xl p-5 shadow-2xl">
+
+      <!-- Minimal Hero -->
+      <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 text-2xl font-black flex items-center justify-center shadow-lg">
+            ♠
+          </div>
+          <div>
+            <h1 class="text-2xl font-black tracking-tight text-white leading-none">BLUFF</h1>
+            <p class="text-[11px] text-emerald-300/80 font-semibold tracking-wider uppercase mt-0.5">420 · Online Table</p>
+          </div>
         </div>
-        <h1 class="font-display text-4xl font-black tracking-widest text-amber-300 drop-shadow">BLUFF</h1>
-        <p class="text-emerald-200/80 text-[11px] mt-1 tracking-[0.2em] uppercase font-semibold">420 • Online Casino Table</p>
+        <button onclick="openRulesModal()" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold text-slate-300 active:scale-95">
+          Rules
+        </button>
       </div>
 
-      <!-- Name Input -->
+      <!-- SEAMLESS REJOIN BANNER (Shown if saved session exists) -->
+      <div id="rejoin-banner" class="hidden mb-4 p-3 rounded-2xl bg-emerald-950/90 border border-amber-400/50 shadow-lg">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="min-w-0">
+            <div class="text-[10px] font-black uppercase tracking-wider text-amber-300">Active Game Found</div>
+            <div id="rejoin-banner-info" class="text-xs text-slate-200 font-semibold truncate">Room ----- · Player</div>
+          </div>
+          <button id="btn-dismiss-rejoin" class="w-6 h-6 rounded-full bg-white/10 text-slate-300 text-xs font-bold shrink-0">✕</button>
+        </div>
+        <button id="btn-quick-rejoin" class="w-full py-2.5 rounded-xl btn-primary font-extrabold text-xs uppercase tracking-wide">
+          Rejoin Active Game →
+        </button>
+      </div>
+
+      <!-- Player Name Input -->
       <div class="mb-4">
-        <label class="block text-[11px] font-bold text-amber-300/90 uppercase tracking-wider mb-1.5">Your Player Name</label>
-        <input id="input-name" type="text" maxlength="16" placeholder="e.g. Zain, Hamza, Ali..."
-          class="w-full px-4 py-3.5 rounded-xl bg-slate-900/90 border border-amber-400/30 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 text-base font-semibold" />
+        <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Your Name</label>
+        <input id="input-name" type="text" maxlength="16" placeholder="Enter your name"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 text-sm font-semibold" />
       </div>
 
-      <!-- Quick Deck Picker on Home -->
-      <div class="mb-5">
-        <label class="block text-[11px] font-bold text-emerald-200/80 uppercase tracking-wider mb-1.5">Decks (For New Room • No Jokers)</label>
-        <div class="grid grid-cols-3 gap-2">
-          <button data-home-decks="1" class="home-deck-btn py-2.5 rounded-xl font-bold text-xs border transition bg-amber-400 text-slate-950 border-amber-300">1 Deck (52)</button>
-          <button data-home-decks="2" class="home-deck-btn py-2.5 rounded-xl font-bold text-xs border transition bg-slate-900/90 text-slate-300 border-white/10">2 Decks (104)</button>
-          <button data-home-decks="3" class="home-deck-btn py-2.5 rounded-xl font-bold text-xs border transition bg-slate-900/90 text-slate-300 border-white/10">3 Decks (156)</button>
+      <!-- Segmented Tabs: Create Room vs Join Room -->
+      <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-900/90 border border-white/10 mb-4">
+        <button id="tab-create" class="py-2 rounded-lg text-xs font-extrabold transition bg-amber-400 text-slate-950 shadow">
+          Create Room
+        </button>
+        <button id="tab-join" class="py-2 rounded-lg text-xs font-extrabold transition text-slate-400">
+          Join Room
+        </button>
+      </div>
+
+      <!-- PANEL A: CREATE ROOM -->
+      <div id="panel-create" class="space-y-3.5">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Decks</span>
+            <span class="text-[10px] text-emerald-300/75 font-semibold">52 Cards · No Jokers</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button data-home-decks="1" class="home-deck-btn py-2 rounded-xl font-bold text-xs border transition bg-amber-400/20 text-amber-300 border-amber-400">1 Deck</button>
+            <button data-home-decks="2" class="home-deck-btn py-2 rounded-xl font-bold text-xs border transition bg-slate-900/80 text-slate-400 border-white/10">2 Decks</button>
+            <button data-home-decks="3" class="home-deck-btn py-2 rounded-xl font-bold text-xs border transition bg-slate-900/80 text-slate-400 border-white/10">3 Decks</button>
+          </div>
         </div>
-      </div>
 
-      <!-- Create Room CTA -->
-      <button id="btn-create-room" class="w-full py-3.5 rounded-xl btn-gold font-black text-base tracking-wide uppercase transition mb-4">
-        Create New Room
-      </button>
+        <div>
+          <span class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Turn Timer</span>
+          <div class="grid grid-cols-3 gap-2">
+            <button data-home-timer="30" class="home-timer-btn py-2 rounded-xl font-bold text-xs border transition bg-slate-900/80 text-slate-400 border-white/10">30 Sec</button>
+            <button data-home-timer="60" class="home-timer-btn py-2 rounded-xl font-bold text-xs border transition bg-amber-400/20 text-amber-300 border-amber-400">1 Min</button>
+            <button data-home-timer="120" class="home-timer-btn py-2 rounded-xl font-bold text-xs border transition bg-slate-900/80 text-slate-400 border-white/10">2 Min</button>
+          </div>
+        </div>
 
-      <div class="flex items-center gap-3 my-4">
-        <div class="flex-1 h-px bg-amber-400/20"></div>
-        <span class="text-[11px] text-emerald-200/60 font-bold uppercase tracking-wider">Or Join With Code</span>
-        <div class="flex-1 h-px bg-amber-400/20"></div>
-      </div>
-
-      <!-- Join Room Row -->
-      <div class="flex gap-2">
-        <input id="input-room-code" type="text" maxlength="5" placeholder="CODE"
-          class="flex-1 px-4 py-3.5 rounded-xl bg-slate-900/90 border border-emerald-500/30 text-amber-300 placeholder-slate-500 focus:outline-none focus:border-amber-400 text-center text-base font-black tracking-[0.25em] uppercase" />
-        <button id="btn-join-room" class="px-6 py-3.5 rounded-xl btn-emerald font-black text-base uppercase transition">
-          Join
+        <button id="btn-create-room" class="w-full py-3.5 rounded-xl btn-primary font-black text-sm uppercase tracking-wide">
+          Create Table
         </button>
       </div>
 
-      <div class="mt-5 text-center">
-        <button onclick="openRulesModal()" class="text-xs text-amber-300/85 hover:text-amber-200 underline underline-offset-4 font-semibold">
-          Read Custom Game Rules
+      <!-- PANEL B: JOIN / REJOIN ROOM -->
+      <div id="panel-join" class="hidden space-y-3.5">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">5-Letter Room Code</label>
+          <input id="input-room-code" type="text" maxlength="5" placeholder="ABCDE"
+            class="w-full px-4 py-3 rounded-xl bg-slate-900/90 border border-white/15 text-amber-300 placeholder-slate-600 focus:outline-none focus:border-amber-400 text-center text-lg font-black tracking-[0.28em] uppercase" />
+        </div>
+        <button id="btn-join-room" class="w-full py-3.5 rounded-xl btn-emerald font-black text-sm uppercase tracking-wide">
+          Join Table
         </button>
+        <p class="text-[11px] text-slate-400 text-center leading-snug">
+          Disconnected mid-game? Enter the same Room Code and your exact Name to reclaim your seat.
+        </p>
       </div>
     </div>
   </div>
 
   <!-- ========================================================= -->
-  <!-- VIEW 2: LOBBY SCREEN                                      -->
+  <!-- VIEW 2: CLEAN LOBBY SCREEN                                -->
   <!-- ========================================================= -->
-  <div id="view-lobby" class="hidden flex-1 flex flex-col p-4 max-w-lg w-full mx-auto overflow-y-auto">
+  <div id="view-lobby" class="hidden flex-1 flex flex-col p-3.5 max-w-md w-full mx-auto h-[100dvh] overflow-hidden">
     <!-- Top Bar -->
-    <div class="flex items-center justify-between mb-4">
-      <button id="btn-leave-lobby" class="px-3 py-1.5 rounded-xl bg-slate-900/85 border border-white/10 text-xs text-slate-200 font-bold">
+    <div class="flex items-center justify-between mb-3 shrink-0">
+      <button id="btn-leave-lobby" class="px-3 py-1.5 rounded-full glass-pill text-xs font-bold text-slate-200 active:scale-95">
         ← Leave
       </button>
-      <div class="flex items-center gap-2 bg-slate-900/85 px-3 py-1.5 rounded-full border border-white/10">
-        <span class="conn-dot w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-        <span class="conn-text text-xs font-semibold text-slate-200">Connecting...</span>
+      <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-pill">
+        <span class="conn-dot w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span class="conn-text text-[11px] font-semibold text-slate-300">Connecting</span>
       </div>
     </div>
 
-    <!-- Room Code Display -->
-    <div class="glass-panel rounded-3xl p-5 text-center mb-4 shadow-2xl">
-      <p class="text-[11px] uppercase tracking-[0.2em] text-emerald-300/80 font-bold mb-1">Share Room Code</p>
-      <div id="lobby-room-code" class="font-display text-4xl font-black tracking-[0.22em] text-amber-300 mb-4 drop-shadow">-----</div>
-      <div class="flex gap-2">
-        <button id="btn-copy-code" class="flex-1 py-2.5 px-3 rounded-xl btn-slate text-xs font-bold flex items-center justify-center gap-1.5">
-          📋 Copy Code
-        </button>
-        <button id="btn-whatsapp-share" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white flex items-center justify-center gap-1.5 shadow-lg">
-          💬 WhatsApp Invite
-        </button>
-      </div>
-    </div>
-
-    <!-- Host Controls -->
-    <div id="host-settings-panel" class="hidden glass-panel rounded-2xl p-4 mb-4">
-      <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-2.5">Decks (52 Cards Each • No Jokers)</div>
-      <div class="grid grid-cols-3 gap-2 mb-3">
-        <button data-decks="1" class="deck-btn py-2.5 rounded-xl font-bold text-xs border transition">1 Deck (52)</button>
-        <button data-decks="2" class="deck-btn py-2.5 rounded-xl font-bold text-xs border transition">2 Decks (104)</button>
-        <button data-decks="3" class="deck-btn py-2.5 rounded-xl font-bold text-xs border transition">3 Decks (156)</button>
-      </div>
-      <button id="btn-add-bot" class="w-full py-2.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-400/40 text-emerald-200 font-bold text-xs uppercase tracking-wider transition active:scale-95">
-        🤖 + Add AI Bot Player
+    <!-- Room Code Card -->
+    <div class="glass-card rounded-2xl p-4 text-center mb-3 shrink-0">
+      <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 mb-1">Tap Code to Copy</div>
+      <button id="lobby-room-code" class="text-4xl font-black tracking-[0.24em] text-amber-300 mb-3 active:scale-95 transition">
+        -----
       </button>
-    </div>
-
-    <!-- Guest Settings Info -->
-    <div id="guest-settings-info" class="hidden glass-panel rounded-2xl p-3.5 mb-4 text-center">
-      <span class="text-xs text-slate-300">Active Decks: </span>
-      <span id="guest-deck-label" class="text-sm font-black text-amber-300">1 Deck (52 Cards)</span>
-      <p class="text-[11px] text-emerald-300/75 mt-1">Waiting for Host to start the table...</p>
-    </div>
-
-    <!-- Players List -->
-    <div class="glass-panel rounded-2xl p-4 flex-1 mb-4">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-200">Seated Players (<span id="lobby-player-count">0</span>)</h3>
-        <span class="text-[11px] text-slate-400">Min 2 required</span>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-copy-code" class="py-2.5 rounded-xl btn-neutral text-xs font-bold">
+          Copy Code
+        </button>
+        <button id="btn-whatsapp-share" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold active:scale-95">
+          WhatsApp Share
+        </button>
       </div>
-      <div id="lobby-players-list" class="flex flex-col gap-2"></div>
     </div>
 
-    <!-- Start Game -->
-    <button id="btn-start-game" class="hidden w-full py-4 rounded-2xl btn-gold font-black text-base tracking-wider uppercase disabled:opacity-40 disabled:pointer-events-none">
-      Deal Cards & Start Game
+    <!-- Host Editable Settings -->
+    <div id="host-settings-panel" class="hidden glass-card rounded-2xl p-3.5 mb-3 space-y-2.5 shrink-0">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold text-slate-400 uppercase">Decks</span>
+        <div class="flex gap-1.5">
+          <button data-decks="1" class="deck-btn px-3 py-1 rounded-lg text-xs font-bold border">1D</button>
+          <button data-decks="2" class="deck-btn px-3 py-1 rounded-lg text-xs font-bold border">2D</button>
+          <button data-decks="3" class="deck-btn px-3 py-1 rounded-lg text-xs font-bold border">3D</button>
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold text-slate-400 uppercase">Timer</span>
+        <div class="flex gap-1.5">
+          <button data-timer="30" class="timer-btn px-2.5 py-1 rounded-lg text-xs font-bold border">30s</button>
+          <button data-timer="60" class="timer-btn px-2.5 py-1 rounded-lg text-xs font-bold border">1m</button>
+          <button data-timer="120" class="timer-btn px-2.5 py-1 rounded-lg text-xs font-bold border">2m</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Guest Settings Pill -->
+    <div id="guest-settings-info" class="hidden glass-card rounded-2xl px-4 py-2.5 mb-3 flex items-center justify-between text-xs shrink-0">
+      <span class="text-slate-400">Table: <strong id="guest-deck-label" class="text-amber-300">1 Deck</strong></span>
+      <span class="text-slate-400">Timer: <strong id="guest-timer-label" class="text-amber-300">1 Min</strong></span>
+    </div>
+
+    <!-- Seated Players -->
+    <div class="glass-card rounded-2xl p-3.5 flex-1 flex flex-col min-h-0 mb-3">
+      <div class="flex items-center justify-between mb-2.5 shrink-0">
+        <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Players (<span id="lobby-player-count">0</span>)</span>
+        <button id="btn-add-bot" class="hidden px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-bold active:scale-95">
+          + Add AI Bot
+        </button>
+      </div>
+      <div id="lobby-players-list" class="flex-1 overflow-y-auto no-scrollbar space-y-2"></div>
+    </div>
+
+    <!-- Start Game CTA -->
+    <button id="btn-start-game" class="hidden w-full py-3.5 rounded-2xl btn-primary font-black text-sm uppercase tracking-wider shrink-0">
+      Start Game
     </button>
   </div>
 
   <!-- ========================================================= -->
-  <!-- VIEW 3: PREMIUM CASINO GAME TABLE                         -->
+  <!-- VIEW 3: ULTRA-CLEAN 100DVH MOBILE GAME TABLE              -->
   <!-- ========================================================= -->
   <div id="view-game" class="hidden flex-1 flex flex-col h-[100dvh] overflow-hidden">
 
-    <!-- 1. TOP HUD BAR -->
-    <header class="flex items-center justify-between px-3 py-2 bg-slate-950/85 border-b border-amber-400/20 shrink-0">
+    <!-- ZONE 1: SLIM TOP BAR (~44px) -->
+    <header class="h-11 px-3 flex items-center justify-between bg-slate-950/75 border-b border-white/5 shrink-0">
       <div class="flex items-center gap-1.5">
-        <button id="game-room-badge" title="Tap to copy room code" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-amber-400/40 text-amber-300 font-black text-xs tracking-wider">
+        <button id="game-room-badge" class="px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-amber-300 font-extrabold text-[11px] tracking-wider active:scale-95">
           -----
         </button>
-        <span id="game-deck-badge" class="px-2 py-1 rounded-lg bg-emerald-950/90 border border-emerald-400/30 text-emerald-200 font-bold text-[11px]">
-          1 Deck • 52
+        <span id="game-deck-badge" class="px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-400/20 text-emerald-300 font-bold text-[11px]">
+          1D
         </span>
-        <span id="game-discard-badge" class="px-2 py-1 rounded-lg bg-slate-900 border border-white/10 text-slate-300 font-bold text-[11px]">
+        <span id="game-discard-badge" class="px-2 py-1 rounded-lg bg-white/5 text-slate-400 font-semibold text-[11px]" title="Discarded Cards">
           🗑 0
         </span>
       </div>
+
       <div class="flex items-center gap-1.5">
-        <div class="flex items-center gap-1 bg-slate-900 px-2 py-1 rounded-full border border-white/10" title="Connection Status">
-          <span class="conn-dot w-2 h-2 rounded-full bg-emerald-400"></span>
+        <!-- Live Turn Timer Pill -->
+        <div id="top-timer-pill" class="px-2.5 py-1 rounded-full bg-slate-900 border border-amber-400/35 text-amber-300 font-black text-[11px] tracking-wider">
+          ⏱ 1:00
         </div>
-        <button id="btn-sound-toggle" class="w-8 h-8 rounded-full bg-slate-900 border border-white/15 text-amber-300 text-sm flex items-center justify-center active:scale-90" title="Toggle Sound">
+        <button id="btn-sound-toggle" class="w-7 h-7 rounded-full bg-white/5 border border-white/10 text-xs flex items-center justify-center active:scale-90" title="Mute / Unmute">
           🔊
         </button>
-        <button onclick="openRulesModal()" class="w-8 h-8 rounded-full bg-slate-900 border border-white/15 text-amber-300 font-black text-xs flex items-center justify-center active:scale-90" title="Rules">
-          ?
+        <button id="btn-game-menu" class="w-7 h-7 rounded-full bg-white/5 border border-white/10 text-slate-200 text-xs font-bold flex items-center justify-center active:scale-90" title="Menu">
+          ⋯
         </button>
       </div>
     </header>
 
-    <!-- FINAL SHOWDOWN BANNER -->
-    <div id="final-showdown-banner" class="hidden bg-gradient-to-r from-red-700 via-amber-500 to-red-700 text-slate-950 text-center py-1 px-3 text-[11px] font-black tracking-widest uppercase shadow-lg shrink-0">
-      🔥 FINAL SHOWDOWN — SKIP = INSTANT LOSS! CATCH BLUFF = INSTANT WIN! 🔥
+    <!-- FINAL 2 SHOWDOWN SLIM RIBBON -->
+    <div id="final-showdown-banner" class="hidden bg-gradient-to-r from-red-600 via-amber-500 to-red-600 text-slate-950 text-center py-0.5 px-2 text-[10px] font-black tracking-wider uppercase shrink-0">
+      🔥 FINAL 2 SHOWDOWN · SKIP = LOSS · CATCH BLUFF = INSTANT WIN
     </div>
 
-    <!-- 2. PLAYERS STRIP (WITH SPEECH BUBBLES) -->
-    <div id="game-players-bar" class="flex gap-2.5 px-3 pt-6 pb-2 overflow-x-auto no-scrollbar bg-slate-950/35 border-b border-white/5 shrink-0">
+    <!-- ZONE 2: SLEEK OPPONENTS ROW (~76px) -->
+    <div id="game-players-bar" class="h-[78px] px-3 pt-5 pb-1.5 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
       <!-- Populated dynamically -->
     </div>
 
-    <!-- 3. CENTER CASINO TABLE -->
-    <main class="flex-1 flex flex-col items-center justify-center px-3 py-2 relative min-h-0">
-      <div class="table-oval w-full max-w-md rounded-[44px] px-4 py-4 flex flex-col items-center justify-center relative">
+    <!-- ZONE 3: MINIMALIST CENTER TABLE (FLEX: 1) -->
+    <main class="flex-1 flex flex-col items-center justify-center px-4 relative min-h-0">
 
-        <!-- Active Claim Banner -->
-        <div id="active-claim-banner" class="w-full mb-3 px-3.5 py-2 rounded-2xl bg-slate-950/80 border border-amber-400/35 text-center shadow-lg">
-          <div id="claim-rank-label" class="font-display text-xl font-black text-amber-300 tracking-wide leading-tight">
-            NEW ROUND
-          </div>
-          <div id="claim-last-play" class="text-[11px] text-emerald-200/90 font-medium mt-0.5 truncate">
-            Select 2+ cards to lead and declare a rank
+      <!-- STANDARD PLAY VIEW (Hidden during inline Bluff Reveal) -->
+      <div id="center-play-view" class="w-full max-w-xs flex flex-col items-center text-center">
+        <!-- Active Claim Badge -->
+        <div id="claim-badge" class="px-4 py-1.5 rounded-full glass-pill border-amber-400/30 mb-3">
+          <span id="claim-rank-label" class="text-xs sm:text-sm font-black tracking-wide text-amber-300 uppercase">
+            NEW ROUND · LEAD 2+ CARDS
+          </span>
+        </div>
+
+        <!-- Central Facedown Card Stack -->
+        <div class="relative w-16 h-[82px] flex items-center justify-center mb-2.5">
+          <div id="pile-stack-visual" class="relative w-[56px] h-[80px]"></div>
+          <div id="pile-count-badge" class="absolute -top-2 -right-3.5 min-w-[26px] h-[26px] px-1.5 rounded-full bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center shadow-lg border-2 border-slate-950">
+            0
           </div>
         </div>
 
-        <!-- Center Stacked Pile Visual -->
-        <div class="flex items-center justify-center gap-5 my-1">
-          <div class="relative w-16 h-24 flex items-center justify-center">
-            <div id="pile-stack-visual" class="relative w-[62px] h-[90px]">
-              <!-- Face-down crimson/gold cards -->
-            </div>
-            <div id="pile-count-badge" class="absolute -top-2.5 -right-3.5 min-w-[30px] h-[30px] px-1.5 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shadow-xl border-2 border-slate-950">
-              0
-            </div>
-          </div>
-
-          <div class="text-left">
-            <div class="text-[10px] uppercase tracking-widest text-emerald-300/75 font-bold">Center Pile</div>
-            <div id="pile-text-count" class="text-lg font-black text-white leading-tight">0 Cards</div>
-            <div id="game-ticker" class="text-[11px] text-amber-200/90 font-medium max-w-[165px] leading-snug mt-0.5">
-              Waiting to deal...
-            </div>
-          </div>
+        <!-- 1-Line Last Action Subtitle -->
+        <div id="claim-last-play" class="text-xs text-emerald-100/90 font-semibold max-w-[280px] truncate">
+          Waiting for first move...
         </div>
 
-        <!-- Turn Status Pill -->
-        <div id="turn-status-pill" class="mt-3 px-4 py-1.5 rounded-full text-xs font-extrabold tracking-wide text-center shadow-md">
+        <!-- Turn Status Micro-Pill -->
+        <div id="turn-status-pill" class="mt-2 px-3 py-1 rounded-full text-[11px] font-bold">
           Waiting...
         </div>
       </div>
+
+      <!-- INLINE CENTER BLUFF REVEAL VIEW -->
+      <div id="center-reveal-view" class="hidden w-full max-w-sm glass-card rounded-3xl p-4 text-center border-amber-400/40 shadow-2xl">
+        <div id="reveal-badge" class="inline-block px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest mb-1">
+          BLUFF CAUGHT!
+        </div>
+        <div id="reveal-title" class="text-base font-black text-white leading-tight">Player was BLUFFING!</div>
+        <div id="reveal-subtitle" class="text-[11px] text-slate-400 mb-3">Claimed: Aces</div>
+
+        <div id="reveal-cards-container" class="flex flex-wrap items-center justify-center gap-2 mb-3 min-h-[86px]"></div>
+
+        <div id="reveal-outcome" class="text-xs font-bold text-amber-300 leading-snug">Outcome</div>
+      </div>
+
     </main>
 
-    <!-- 4. PLAYER HAND TRAY & ACTION BAR -->
-    <section class="bg-slate-950/90 backdrop-blur-md border-t border-amber-400/25 pt-2 pb-3 px-3 shrink-0">
-      <!-- Floating Utility & Selection Counter Bar -->
-      <div class="flex items-center justify-between gap-2 mb-1.5">
+    <!-- ZONE 4: CLEAN HAND & THUMB ACTION DOCK -->
+    <section class="bg-slate-950/88 backdrop-blur-md border-t border-white/10 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] px-3 shrink-0">
+      <!-- Slim Utility Strip -->
+      <div class="flex items-center justify-between gap-2 mb-1">
         <div class="flex items-center gap-1.5">
-          <button id="btn-sort-rank" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-white/10 text-[11px] font-bold text-slate-200 active:scale-95">
-            Sort Rank
+          <button id="btn-sort-rank" class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-bold text-slate-200 active:scale-95">
+            Rank
           </button>
-          <button id="btn-sort-suit" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-white/10 text-[11px] font-bold text-slate-200 active:scale-95">
-            Sort Suit
+          <button id="btn-sort-suit" class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-bold text-slate-200 active:scale-95">
+            Suit
           </button>
-          <button id="btn-clear-sel" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-white/10 text-[11px] font-bold text-slate-300 active:scale-95">
+          <span id="my-card-count-badge" class="px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-300 text-[11px] font-bold">
+            0 Cards
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] font-bold text-amber-300">
+            Selected: <span id="selected-count">0</span>
+          </span>
+          <button id="btn-clear-sel" class="px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-[10px] font-bold text-slate-300 active:scale-95">
             Clear
           </button>
         </div>
-        <div id="selected-counter-pill" class="px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-black">
-          Selected: <span id="selected-count">0</span> cards
-        </div>
       </div>
 
-      <!-- Horizontally Scrollable Fanned Card Tray -->
-      <div id="player-hand-container" class="flex items-end overflow-x-auto no-scrollbar pt-7 pb-2 px-2 min-h-[140px]">
+      <!-- Smooth Horizontal Fanned Card Tray -->
+      <div id="player-hand-container" class="flex items-end overflow-x-auto no-scrollbar pt-6 pb-2 px-1.5 min-h-[124px]">
         <!-- Cards rendered dynamically -->
       </div>
 
-      <!-- Thumb-Friendly Action Buttons -->
-      <div id="action-bar" class="grid gap-2 mt-1">
-        <!-- Populated dynamically -->
-      </div>
+      <!-- Thumb-Friendly Always-Active Action Dock -->
+      <div id="action-bar" class="grid gap-2 mt-1"></div>
     </section>
   </div>
 
   <!-- ========================================================= -->
-  <!-- MODAL: DECLARE YOUR CLAIM (RANK PICKER BOTTOM-SHEET)      -->
+  <!-- BOTTOM SHEET: DECLARE CLAIM (WITH MINI CARD PREVIEWS!)    -->
   <!-- ========================================================= -->
-  <div id="modal-rank-picker" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-slate-950 border-t-2 sm:border-2 border-amber-400/50 rounded-t-3xl sm:rounded-3xl p-5 w-full max-w-md shadow-2xl">
-      <div class="flex items-center justify-between mb-1">
-        <h3 class="font-display text-xl font-black text-amber-300">Declare Your Claim</h3>
-        <button onclick="closeRankPicker()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold text-sm">✕</button>
-      </div>
-      <p id="rank-picker-subtitle" class="text-xs text-slate-300 mb-3">
-        What rank do you want to call these 2 cards?
-      </p>
+  <div id="sheet-declare-backdrop" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end justify-center">
+    <div id="sheet-declare" class="sheet-animate w-full max-w-md bg-slate-950 border-t border-amber-400/35 rounded-t-3xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl">
+      <!-- Drag Handle -->
+      <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-3"></div>
 
-      <!-- 13-Rank Grid -->
-      <div id="rank-grid" class="grid grid-cols-4 gap-2 mb-4">
-        <!-- Populated via JS -->
+      <!-- Header + Selected Mini Cards Preview -->
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Your Selected Cards</span>
+        <button onclick="closeDeclareSheet()" class="text-xs font-bold text-amber-300 active:scale-95">Change</button>
       </div>
 
-      <!-- Live Claim Preview + Private Truth/Bluff Indicator -->
-      <div id="claim-preview-box" class="flex items-center justify-between px-4 py-3 rounded-2xl bg-slate-900 border border-white/10 mb-4">
-        <div>
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Your Claim</div>
-          <div id="claim-preview-text" class="text-sm font-black text-amber-300">Tap any rank above</div>
-        </div>
-        <div id="claim-honesty-badge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider">
-          TRUTH
-        </div>
+      <!-- Horizontal Strip of Exact Selected Mini Cards -->
+      <div id="declare-mini-cards" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5 mb-2.5 border-b border-white/10">
+        <!-- Populated dynamically with [A♠ ×] [A♥ ×] [9♦ ×] -->
       </div>
 
-      <!-- Confirm & Throw CTA -->
+      <!-- 13-Rank Compact Grid (With Subtle Green Truth Dot) -->
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Declare As</span>
+        <span class="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span> = Truth
+        </span>
+      </div>
+      <div id="rank-grid" class="grid grid-cols-5 gap-1.5 mb-3"></div>
+
+      <!-- Live 1-Line Summary Pill -->
+      <div class="flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-900 border border-white/10 mb-3">
+        <span id="claim-preview-text" class="text-xs font-extrabold text-amber-300">Pick any rank above</span>
+        <span id="claim-honesty-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider"></span>
+      </div>
+
+      <!-- Bottom Sheet Actions -->
       <div class="flex gap-2">
-        <button onclick="closeRankPicker()" class="px-5 py-3.5 rounded-xl btn-slate font-bold text-sm">
-          Cancel
+        <button onclick="closeDeclareSheet()" class="px-5 py-3 rounded-xl btn-neutral font-bold text-xs uppercase">
+          Back
         </button>
-        <button id="btn-confirm-declare" disabled class="flex-1 py-3.5 rounded-xl btn-gold font-black text-sm uppercase tracking-wide disabled:opacity-35 disabled:pointer-events-none">
-          Confirm & Throw
+        <button id="btn-confirm-declare" class="flex-1 py-3 rounded-xl btn-primary font-black text-xs uppercase tracking-wider">
+          Throw Cards
         </button>
       </div>
     </div>
   </div>
 
   <!-- ========================================================= -->
-  <!-- MODAL: DRAMATIC BLUFF CHECK REVEAL                        -->
+  <!-- MODAL: GAME MENU (RULES / LEAVE)                          -->
   <!-- ========================================================= -->
-  <div id="modal-reveal" class="hidden fixed inset-0 z-[60] bg-black/88 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="bg-slate-950 border-2 border-amber-400/60 rounded-3xl p-6 w-full max-w-md text-center shadow-2xl">
-      <div id="reveal-badge" class="inline-block px-4 py-1 rounded-full text-xs font-black uppercase tracking-widest mb-2">
-        BLUFF CAUGHT!
+  <div id="modal-menu" class="hidden fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs glass-card rounded-3xl p-4 space-y-2.5 shadow-2xl">
+      <div class="flex items-center justify-between mb-1">
+        <span class="text-sm font-black text-white">Table Menu</span>
+        <button onclick="closeMenuModal()" class="w-7 h-7 rounded-full bg-white/10 text-slate-300 text-xs font-bold">✕</button>
       </div>
-      <h2 id="reveal-title" class="font-display text-2xl font-black text-white mb-1">Player was LYING!</h2>
-      <p id="reveal-subtitle" class="text-xs text-slate-300 mb-5">Claimed: Aces (A)</p>
-
-      <!-- Staggered Flipping Cards -->
-      <div id="reveal-cards-container" class="flex flex-wrap items-center justify-center gap-2.5 mb-5 min-h-[115px]">
-        <!-- Cards flip one by one -->
-      </div>
-
-      <p id="reveal-outcome" class="text-sm font-bold text-amber-300 mb-3">
-        Outcome message
-      </p>
-      <div class="text-[11px] text-slate-400 font-medium">Next round starting shortly...</div>
+      <button onclick="closeMenuModal(); openRulesModal();" class="w-full py-2.5 rounded-xl btn-neutral text-xs font-bold">
+        📖 Read Custom Rules
+      </button>
+      <button onclick="closeMenuModal(); copyTextToClipboard(currentRoom);" class="w-full py-2.5 rounded-xl btn-neutral text-xs font-bold">
+        📋 Copy Room Code
+      </button>
+      <button onclick="closeMenuModal(); leaveRoomToHome(true);" class="w-full py-2.5 rounded-xl btn-danger text-xs font-bold">
+        🚪 Leave Table
+      </button>
     </div>
   </div>
 
   <!-- ========================================================= -->
   <!-- MODAL: GAME OVER                                          -->
   <!-- ========================================================= -->
-  <div id="modal-gameover" class="hidden fixed inset-0 z-[60] bg-black/88 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="bg-slate-950 border-2 border-amber-400/70 rounded-3xl p-6 w-full max-w-md text-center shadow-2xl">
-      <div class="text-5xl mb-2">🏆</div>
-      <h2 class="font-display text-3xl font-black text-amber-300 mb-1">GAME OVER</h2>
-      <p id="gameover-reason" class="text-xs text-emerald-300 font-medium mb-5">Showdown complete</p>
+  <div id="modal-gameover" class="hidden fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-sm glass-card border-amber-400/50 rounded-3xl p-5 text-center shadow-2xl">
+      <div class="text-4xl mb-1.5">🏆</div>
+      <h2 class="text-2xl font-black text-amber-300 tracking-tight mb-1">GAME OVER</h2>
+      <p id="gameover-reason" class="text-xs text-emerald-300 font-medium mb-4">Showdown complete</p>
 
-      <div id="gameover-standings" class="flex flex-col gap-2 mb-6 text-left"></div>
+      <div id="gameover-standings" class="space-y-1.5 mb-5 text-left"></div>
 
       <div class="flex gap-2">
-        <button id="btn-play-again" class="hidden flex-1 py-3.5 rounded-xl btn-gold font-black text-sm uppercase">
+        <button id="btn-play-again" class="hidden flex-1 py-3 rounded-xl btn-primary font-black text-xs uppercase">
           Play Again
         </button>
-        <button id="btn-back-home" class="flex-1 py-3.5 rounded-xl btn-slate font-bold text-sm uppercase">
+        <button id="btn-back-home" class="flex-1 py-3 rounded-xl btn-neutral font-bold text-xs uppercase">
           Exit Home
         </button>
       </div>
@@ -570,22 +671,23 @@
   <!-- ========================================================= -->
   <!-- MODAL: CUSTOM RULES                                       -->
   <!-- ========================================================= -->
-  <div id="modal-rules" class="hidden fixed inset-0 z-[65] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-950 border border-amber-400/40 rounded-3xl p-5 w-full max-w-md max-h-[85dvh] flex flex-col shadow-2xl">
+  <div id="modal-rules" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm glass-card rounded-3xl p-5 max-h-[82dvh] flex flex-col shadow-2xl">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="font-display text-xl font-black text-amber-300">Custom Bluff Rules</h3>
-        <button onclick="closeRulesModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+        <h3 class="text-base font-black text-amber-300">Custom Bluff Rules</h3>
+        <button onclick="closeRulesModal()" class="w-7 h-7 rounded-full bg-white/10 text-slate-300 text-xs font-bold">✕</button>
       </div>
-      <div class="overflow-y-auto text-xs text-slate-200 space-y-2.5 pr-1 leading-relaxed">
-        <p><strong class="text-amber-300">1. Decks:</strong> Host selects 1, 2, or 3 standard 52-card decks (NO Jokers). Cards are shuffled with Fisher-Yates and dealt equally.</p>
-        <p><strong class="text-amber-300">2. Lead a Round (Min 2 Cards):</strong> Random player starts. Leading a new round requires at least <strong>2 cards</strong>. Tap <em>Play & Declare</em> to pick ANY rank (truth or bluff!).</p>
-        <p><strong class="text-amber-300">3. No Upper Limit:</strong> On your turn in an ongoing round, you can Add 1, 2, 5, or 12+ cards—even more than exist in the decks.</p>
-        <p><strong class="text-amber-300">4. One-Way & Immediate Check:</strong> Turns move clockwise only. ONLY the immediate next player can <strong>Check Bluff!</strong> If they Add instead, the previous bluff is safe.</p>
-        <p><strong class="text-amber-300">5. Check Result (3+ Players):</strong> Bluff caught → Liar takes entire pile, Checker leads next. Truthful → Checker takes entire pile, Truthful player leads next.</p>
-        <p><strong class="text-amber-300">6. All-Skip Discard:</strong> If everyone else skips after a play, the center pile is discarded and that last player leads a fresh round.</p>
-        <p><strong class="text-amber-300">7. Final 2 Showdown:</strong> When 2 players remain and one throws their last cards (0 left), <strong>Skip = Instant Loss</strong>. If either player Checks and catches a bluff, the Checker <strong>Wins Immediately</strong>!</p>
+      <div class="overflow-y-auto no-scrollbar text-xs text-slate-300 space-y-2.5 leading-relaxed">
+        <p><strong class="text-white">1. Setup:</strong> 1, 2, or 3 standard 52-card decks (no Jokers) + Turn Timer (30s, 1m, or 2m). Shuffled and dealt evenly.</p>
+        <p><strong class="text-white">2. Lead (Min 2 Cards):</strong> Random player starts. Leading a new round requires at least <strong>2 cards</strong> and declaring any rank (truth or bluff).</p>
+        <p><strong class="text-white">3. No Upper Limit:</strong> On your turn in an active round, add 1 or as many cards as you want — no cap even beyond deck count.</p>
+        <p><strong class="text-white">4. Immediate Check Only:</strong> Turns move clockwise only. Only the active turn player can Check Bluff on the immediately previous thrower.</p>
+        <p><strong class="text-white">5. Check Outcome (3+ Players):</strong> Bluff caught → Liar takes entire pile, Checker leads next. Honest → Checker takes entire pile, Honest player leads next.</p>
+        <p><strong class="text-white">6. All-Skip Discard:</strong> If everyone skips back to the last thrower, the center pile is discarded and that player leads a new round.</p>
+        <p><strong class="text-white">7. Final 2 Showdown:</strong> When 2 players remain, <strong>Skip (or Timeout) = Instant Loss</strong>. Catching a bluff wins immediately. Truthful play with 0 cards left wins immediately.</p>
+        <p><strong class="text-white">8. Seamless Rejoin:</strong> Reloaded? Tap <em>Rejoin Active Game</em> or enter the same Room Code + exact original Name.</p>
       </div>
-      <button onclick="closeRulesModal()" class="mt-4 w-full py-3 rounded-xl btn-gold font-black text-sm uppercase">Got It</button>
+      <button onclick="closeRulesModal()" class="mt-4 w-full py-2.5 rounded-xl btn-primary font-black text-xs uppercase">Got It</button>
     </div>
   </div>
 
@@ -602,10 +704,6 @@
       '6': 'Sixes', '7': 'Sevens', '8': 'Eights', '9': 'Nines', '10': 'Tens',
       'J': 'Jacks', 'Q': 'Queens', 'K': 'Kings'
     };
-    const RANK_SHORT = {
-      'A': 'Ace', '2': '2', '3': '3', '4': '4', '5': '5', '6': '6',
-      '7': '7', '8': '8', '9': '9', '10': '10', 'J': 'Jack', 'Q': 'Queen', 'K': 'King'
-    };
     const SUITS = [
       { sym: '♠', name: 'spades', color: 'black' },
       { sym: '♥', name: 'hearts', color: 'red' },
@@ -617,9 +715,10 @@
       'wss://broker.emqx.io:8084/mqtt',
       'wss://broker.hivemq.com:8884/mqtt'
     ];
-    const TOPIC_PREFIX = 'bluff-casino-v2';
+    const TOPIC_PREFIX = 'bluff-clean-v4';
+    const LS_SESSION_KEY = 'bluff_session_v4';
+    const LS_HOST_STATE_KEY = 'bluff_host_state_v4';
 
-    // Synthesized Sound Effects (Web Audio API)
     let soundMuted = false;
     let audioCtx = null;
 
@@ -640,66 +739,68 @@
         const now = ctx.currentTime;
 
         if (type === 'tap') {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(520, now);
-          osc.frequency.exponentialRampToValueAtTime(240, now + 0.055);
-          gain.gain.setValueAtTime(0.14, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+          osc.frequency.exponentialRampToValueAtTime(240, now + 0.05);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
           osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.06);
+          osc.start(now); osc.stop(now + 0.055);
         } else if (type === 'throw') {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
           osc.type = 'sine';
           osc.frequency.setValueAtTime(260, now);
-          osc.frequency.exponentialRampToValueAtTime(85, now + 0.14);
-          gain.gain.setValueAtTime(0.22, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.16);
-        } else if (type === 'alarm') {
-          [440, 587, 440, 587].forEach((freq, i) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(freq, now + i * 0.11);
-            gain.gain.setValueAtTime(0.1, now + i * 0.11);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.1);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(now + i * 0.11); osc.stop(now + i * 0.11 + 0.11);
-          });
-        } else if (type === 'flip') {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(680, now);
-          osc.frequency.exponentialRampToValueAtTime(340, now + 0.08);
-          gain.gain.setValueAtTime(0.12, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.09);
-        } else if (type === 'win') {
-          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, now + i * 0.12);
-            gain.gain.setValueAtTime(0.18, now + i * 0.12);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.35);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 0.36);
-          });
-        } else if (type === 'error') {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'square';
-          osc.frequency.setValueAtTime(160, now);
-          gain.gain.setValueAtTime(0.1, now);
+          osc.frequency.exponentialRampToValueAtTime(85, now + 0.13);
+          gain.gain.setValueAtTime(0.2, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
           osc.connect(gain); gain.connect(ctx.destination);
           osc.start(now); osc.stop(now + 0.15);
+        } else if (type === 'tick') {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, now);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.05);
+        } else if (type === 'alarm') {
+          [440, 587, 440, 587].forEach((freq, i) => {
+            const osc = ctx.createOscillator(), gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now + i * 0.1);
+            gain.gain.setValueAtTime(0.09, now + i * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.09);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(now + i * 0.1); osc.stop(now + i * 0.1 + 0.1);
+          });
+        } else if (type === 'flip') {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.exponentialRampToValueAtTime(320, now + 0.075);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.08);
+        } else if (type === 'win') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = ctx.createOscillator(), gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.11);
+            gain.gain.setValueAtTime(0.16, now + i * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.32);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(now + i * 0.11); osc.stop(now + i * 0.11 + 0.34);
+          });
+        } else if (type === 'error') {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(175, now);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.13);
         }
       } catch (e) {}
     }
@@ -711,6 +812,20 @@
       return out;
     }
 
+    function formatTimerLabel(sec) {
+      if (sec === 30) return '30 Sec';
+      if (sec === 60) return '1 Min';
+      if (sec === 120) return '2 Min';
+      return `${sec}s`;
+    }
+
+    function formatClock(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
     function showToast(msg, type = 'info') {
       const box = document.getElementById('toast-container');
       const el = document.createElement('div');
@@ -719,14 +834,21 @@
         error: 'bg-red-950/95 border-red-400/60 text-red-100',
         success: 'bg-emerald-950/95 border-amber-400/60 text-amber-200'
       };
-      el.className = `px-4 py-2.5 rounded-xl border text-xs font-bold text-center shadow-2xl transition-all duration-300 ${styles[type] || styles.info}`;
+      el.className = `px-3.5 py-2 rounded-xl border text-xs font-bold text-center shadow-xl transition-all duration-300 ${styles[type] || styles.info}`;
       el.textContent = msg;
       box.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
-        el.style.transform = 'translateY(-8px)';
-        setTimeout(() => el.remove(), 300);
-      }, 2800);
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 280);
+      }, 2500);
+    }
+
+    function shakeHandArea() {
+      const tray = document.getElementById('player-hand-container');
+      tray.classList.remove('hand-shake');
+      void tray.offsetWidth;
+      tray.classList.add('hand-shake');
     }
 
     function copyTextToClipboard(text) {
@@ -746,13 +868,14 @@
     }
 
     /* ============================================================
-       2. GLOBAL & CLIENT STATE
+       2. GLOBAL STATE & PERSISTENCE
     ============================================================ */
     let myId = 'P_' + uid(6);
     let myName = '';
     let isHost = false;
     let currentRoom = '';
     let homeSelectedDecks = 1;
+    let homeSelectedTimer = 60;
 
     let mqttClient = null;
     let brokerIndex = 0;
@@ -760,38 +883,94 @@
 
     // Client state
     let myHand = [];
-    let selectedCardIds = []; // Ordered array so we can show 1, 2, 3 selection badges!
+    let selectedCardIds = [];
     let pendingDeclaredRank = null;
     let currentPublicState = null;
     let lastPileCountRendered = 0;
     let lastRevealTimestamp = 0;
 
+    // Client timer state
+    let clientTurnEndsAt = 0;
+    let clientTurnDurationMs = 60000;
+    let clientTimerInterval = null;
+    let lastBeepSecond = -1;
+
     // Host authoritative state
     let hostState = null;
     let botTimer = null;
     let revealTimer = null;
+    let hostTurnInterval = null;
+
+    function saveSession() {
+      try {
+        if (!currentRoom || !myName) return;
+        localStorage.setItem(LS_SESSION_KEY, JSON.stringify({
+          roomCode: currentRoom,
+          playerName: myName,
+          playerId: myId,
+          isHost,
+          updatedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    function clearSession() {
+      try {
+        localStorage.removeItem(LS_SESSION_KEY);
+        localStorage.removeItem(LS_HOST_STATE_KEY);
+      } catch (e) {}
+    }
+
+    function saveHostState() {
+      if (!isHost || !hostState) return;
+      try {
+        if (hostState.phase === 'GAMEOVER') {
+          localStorage.removeItem(LS_HOST_STATE_KEY);
+        } else {
+          localStorage.setItem(LS_HOST_STATE_KEY, JSON.stringify(hostState));
+        }
+      } catch (e) {}
+    }
+
+    function loadSavedSession() {
+      try {
+        const raw = localStorage.getItem(LS_SESSION_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed.roomCode || !parsed.playerName || (Date.now() - parsed.updatedAt > 6 * 3600 * 1000)) {
+          clearSession();
+          return null;
+        }
+        return parsed;
+      } catch (e) { return null; }
+    }
+
+    function loadSavedHostState() {
+      try {
+        const raw = localStorage.getItem(LS_HOST_STATE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
 
     /* ============================================================
-       3. MQTT NETWORKING (WSS WITH AUTOMATIC FALLBACK)
+       3. MQTT NETWORKING (WSS WITH FALLBACK)
     ============================================================ */
     function setConnStatus(status) {
       document.querySelectorAll('.conn-dot').forEach(dot => {
-        dot.className = 'conn-dot w-2.5 h-2.5 rounded-full ' + (
+        dot.className = 'conn-dot w-2 h-2 rounded-full ' + (
           status === 'connected' ? 'bg-emerald-400' :
           status === 'reconnecting' ? 'bg-amber-400 animate-pulse' : 'bg-red-500 animate-pulse'
         );
       });
       document.querySelectorAll('.conn-text').forEach(t => {
-        t.textContent = status === 'connected' ? 'Live Connected' :
-                        status === 'reconnecting' ? 'Reconnecting...' : 'Connecting...';
+        t.textContent = status === 'connected' ? 'Live' :
+                        status === 'reconnecting' ? 'Reconnecting' : 'Connecting';
       });
     }
 
     function connectMQTT(roomCode, onReady) {
       clearTimeout(connectWatchdog);
-      if (mqttClient) {
-        try { mqttClient.end(true); } catch (e) {}
-      }
+      if (mqttClient) { try { mqttClient.end(true); } catch (e) {} }
       setConnStatus('connecting');
       const url = BROKERS[brokerIndex % BROKERS.length];
 
@@ -803,8 +982,6 @@
       });
 
       let connectedOnce = false;
-
-      // Fallback to second broker if first doesn't connect in 6s
       connectWatchdog = setTimeout(() => {
         if (!connectedOnce) {
           brokerIndex++;
@@ -824,7 +1001,9 @@
         if (!connectedOnce) {
           connectedOnce = true;
           if (onReady) onReady();
-        } else if (!isHost) {
+        } else if (isHost) {
+          broadcastFromHost();
+        } else {
           sendToHost({ type: 'JOIN', playerId: myId, name: myName });
         }
       });
@@ -838,17 +1017,23 @@
           if (isHost && topic.endsWith('/to-host')) {
             handleHostIncoming(data);
           } else if (!isHost && topic.includes(`/state/${myId}`)) {
+            if (data.error) {
+              playSound('error');
+              showToast(data.error, 'error');
+              if (data.rejectJoin) leaveRoomToHome(false);
+              return;
+            }
             applyClientState(data);
           } else if (!isHost && topic.endsWith('/events')) {
             if (data.kickedId === myId) {
-              showToast('You were removed from the room by Host.', 'error');
-              leaveRoomToHome();
-            } else if (data.toast) {
+              showToast('Removed from room by Host.', 'error');
+              leaveRoomToHome(true);
+            } else if (data.toast && (!data.targetId || data.targetId === myId)) {
               showToast(data.toast, data.level || 'info');
             }
           }
         } catch (err) {
-          console.error('MQTT message error:', err);
+          console.error('MQTT parse error:', err);
         }
       });
     }
@@ -859,12 +1044,21 @@
       } else if (mqttClient && mqttClient.connected) {
         mqttClient.publish(`${TOPIC_PREFIX}/${currentRoom}/to-host`, JSON.stringify(payload));
       } else {
-        showToast('Reconnecting to server...', 'error');
+        showToast('Reconnecting to table...', 'error');
       }
     }
 
     function broadcastFromHost() {
       if (!isHost || !hostState) return;
+      saveHostState();
+
+      const activeP = hostState.players[hostState.activeTurnIndex];
+      const canCheckNow = Boolean(
+        hostState.phase === 'PLAYING' &&
+        hostState.lastPlay &&
+        activeP &&
+        hostState.lastPlay.playerId !== activeP.id
+      );
 
       const publicPlayers = hostState.players.map(p => ({
         id: p.id,
@@ -876,10 +1070,16 @@
         speech: p.speech || null
       }));
 
+      const turnRemainingMs = (hostState.phase === 'PLAYING' && hostState.turnEndsAt)
+        ? Math.max(0, hostState.turnEndsAt - Date.now())
+        : 0;
+
       const basePublic = {
         phase: hostState.phase,
         roomCode: hostState.roomCode,
         deckCount: hostState.deckCount,
+        turnDurationSec: hostState.turnDurationSec,
+        turnRemainingMs,
         players: publicPlayers,
         activeTurnIndex: hostState.activeTurnIndex,
         pileCount: hostState.pile.length,
@@ -891,9 +1091,8 @@
           count: hostState.lastPlay.count,
           declaredRank: hostState.lastPlay.declaredRank
         } : null,
-        canCheck: hostState.canCheck,
+        canCheck: canCheckNow,
         isFinalTwo: hostState.isFinalTwo,
-        isFinalShowdown: hostState.isFinalShowdown,
         revealData: hostState.revealData,
         finishOrder: hostState.finishOrder,
         loser: hostState.loser,
@@ -913,13 +1112,15 @@
     }
 
     /* ============================================================
-       4. HOST AUTHORITATIVE GAME ENGINE
+       4. HOST AUTHORITATIVE GAME ENGINE & TURN TIMER
     ============================================================ */
-    function initHostRoom(roomCode, deckCount) {
+    function initHostRoom(roomCode, deckCount, turnDurationSec) {
       hostState = {
         phase: 'LOBBY',
         roomCode,
         deckCount,
+        turnDurationSec: turnDurationSec || 60,
+        turnEndsAt: null,
         players: [{
           id: myId,
           name: myName,
@@ -934,17 +1135,62 @@
         discardedCount: 0,
         declaredRank: null,
         lastPlay: null,
-        canCheck: false,
         skipsSinceLastPlay: 0,
         isFinalTwo: false,
-        isFinalShowdown: false,
         revealData: null,
         finishOrder: [],
         loser: null,
         gameOverReason: '',
         ticker: 'Waiting for players...'
       };
+      saveSession();
       broadcastFromHost();
+    }
+
+    function resetHostTurnTimer() {
+      if (!isHost || !hostState) return;
+      hostState.turnEndsAt = Date.now() + (hostState.turnDurationSec * 1000);
+      startHostTimerWatchdog();
+    }
+
+    function stopHostTimerWatchdog() {
+      if (hostTurnInterval) { clearInterval(hostTurnInterval); hostTurnInterval = null; }
+    }
+
+    function startHostTimerWatchdog() {
+      stopHostTimerWatchdog();
+      if (!isHost) return;
+      hostTurnInterval = setInterval(() => {
+        if (!hostState || hostState.phase !== 'PLAYING' || !hostState.turnEndsAt) return;
+        if (Date.now() >= hostState.turnEndsAt) handleTurnTimeout();
+      }, 300);
+    }
+
+    function handleTurnTimeout() {
+      if (!hostState || hostState.phase !== 'PLAYING') return;
+      const currentPlayer = hostState.players[hostState.activeTurnIndex];
+      if (!currentPlayer) return;
+      hostState.turnEndsAt = null;
+
+      if (hostState.declaredRank === null) {
+        if (!hostState.isFinalTwo && currentPlayer.hand.length < 2) {
+          handleHostIncoming({ type: 'SKIP_LEAD', playerId: currentPlayer.id, isTimeout: true });
+          return;
+        }
+        const countToThrow = Math.min(2, currentPlayer.hand.length);
+        if (countToThrow === 0) return;
+        const chosen = currentPlayer.hand.slice(0, countToThrow);
+        handleHostIncoming({
+          type: 'PLAY_NEW',
+          playerId: currentPlayer.id,
+          cardIds: chosen.map(c => c.id),
+          declaredRank: chosen[0].rank,
+          isTimeout: true
+        });
+        return;
+      }
+
+      handleHostIncoming({ type: 'SKIP', playerId: currentPlayer.id, isTimeout: true });
     }
 
     function setPlayerSpeech(playerId, text) {
@@ -965,17 +1211,10 @@
       for (let d = 0; d < deckCount; d++) {
         for (const suit of SUITS) {
           for (const rank of RANKS) {
-            cards.push({
-              id: `c_${cId++}`,
-              rank,
-              suit: suit.sym,
-              suitName: suit.name,
-              color: suit.color
-            });
+            cards.push({ id: `c_${cId++}`, rank, suit: suit.sym, suitName: suit.name, color: suit.color });
           }
         }
       }
-      // Fisher-Yates Shuffle
       for (let i = cards.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [cards[i], cards[j]] = [cards[j], cards[i]];
@@ -999,6 +1238,7 @@
     function startNewGame() {
       if (!isHost || !hostState) return;
       if (hostState.players.length < 2) {
+        playSound('error');
         showToast('Add at least 1 friend or AI Bot to start!', 'error');
         return;
       }
@@ -1012,47 +1252,40 @@
         p.speech = null;
       });
 
-      // Equal distribution
       let pIdx = 0;
       while (deck.length > 0) {
         hostState.players[pIdx].hand.push(deck.pop());
         pIdx = (pIdx + 1) % hostState.players.length;
       }
 
-      // Random starting player (no Ace of Spades rule)
       hostState.activeTurnIndex = Math.floor(Math.random() * hostState.players.length);
       hostState.phase = 'PLAYING';
       hostState.pile = [];
       hostState.discardedCount = 0;
       hostState.declaredRank = null;
       hostState.lastPlay = null;
-      hostState.canCheck = false;
       hostState.skipsSinceLastPlay = 0;
       hostState.isFinalTwo = hostState.players.length === 2;
-      hostState.isFinalShowdown = false;
       hostState.revealData = null;
       hostState.finishOrder = [];
       hostState.loser = null;
       hostState.gameOverReason = '';
-      hostState.ticker = `${hostState.players[hostState.activeTurnIndex].name} starts! (Min 2 cards)`;
+      hostState.ticker = `${hostState.players[hostState.activeTurnIndex].name} leads first (2+ cards)`;
 
+      resetHostTurnTimer();
       broadcastFromHost();
       scheduleBotIfNeeded();
     }
 
     function finalizePendingSafePlayer() {
-      // Only applies in 3+ active players mode: if last player emptied hand and wasn't checked, they finish Safe
       if (hostState.isFinalTwo || !hostState.lastPlay) return;
       const lastP = hostState.players.find(p => p.id === hostState.lastPlay.playerId);
       if (lastP && lastP.finishedRank === null && lastP.hand.length === 0) {
         const rankNum = hostState.finishOrder.length + 1;
         lastP.finishedRank = rankNum;
         hostState.finishOrder.push({ id: lastP.id, name: lastP.name, rank: rankNum });
-        hostState.ticker = `🎉 ${lastP.name} is SAFE (#${rankNum})!`;
-
-        if (getActivePlayers().length === 2) {
-          hostState.isFinalTwo = true;
-        }
+        hostState.ticker = `🎉 ${lastP.name} finished #${rankNum}!`;
+        if (getActivePlayers().length === 2) hostState.isFinalTwo = true;
       }
     }
 
@@ -1060,9 +1293,7 @@
       hostState.pile = [];
       hostState.declaredRank = null;
       hostState.lastPlay = null;
-      hostState.canCheck = false;
       hostState.skipsSinceLastPlay = 0;
-      hostState.isFinalShowdown = false;
 
       let idx = leaderIndex;
       if (hostState.players[idx].finishedRank !== null) {
@@ -1070,13 +1301,16 @@
       }
 
       hostState.activeTurnIndex = idx;
-      hostState.ticker = reasonMsg || `${hostState.players[idx].name} leads a new round!`;
+      hostState.ticker = reasonMsg || `${hostState.players[idx].name} leads a new round`;
+      resetHostTurnTimer();
     }
 
     function endGame(winner, loser, reason) {
       clearTimeout(botTimer);
       clearTimeout(revealTimer);
+      stopHostTimerWatchdog();
       hostState.phase = 'GAMEOVER';
+      hostState.turnEndsAt = null;
       if (winner && winner.finishedRank === null) {
         const rankNum = hostState.finishOrder.length + 1;
         winner.finishedRank = rankNum;
@@ -1088,51 +1322,86 @@
       broadcastFromHost();
     }
 
+    function remapPlayerIdInHostState(oldId, newId) {
+      if (oldId === newId) return;
+      if (hostState.lastPlay && hostState.lastPlay.playerId === oldId) hostState.lastPlay.playerId = newId;
+      if (hostState.revealData) {
+        if (hostState.revealData.checkerId === oldId) hostState.revealData.checkerId = newId;
+        if (hostState.revealData.accusedId === oldId) hostState.revealData.accusedId = newId;
+      }
+      hostState.finishOrder.forEach(item => { if (item.id === oldId) item.id = newId; });
+      if (hostState.loser && hostState.loser.id === oldId) hostState.loser.id = newId;
+    }
+
     function handleHostIncoming(msg) {
       if (!hostState) return;
 
+      // JOIN / SEAMLESS REJOIN
       if (msg.type === 'JOIN') {
-        const existing = hostState.players.find(p => p.id === msg.playerId);
-        if (!existing && hostState.phase === 'LOBBY') {
-          hostState.players.push({
-            id: msg.playerId,
-            name: msg.name || 'Player',
-            isHost: false,
-            isBot: false,
-            hand: [],
-            finishedRank: null,
-            speech: null
-          });
+        const incomingName = (msg.name || '').trim();
+        const normalized = incomingName.toLowerCase();
+
+        const existing = hostState.players.find(p =>
+          !p.isBot && (p.id === msg.playerId || p.name.trim().toLowerCase() === normalized)
+        );
+
+        if (existing) {
+          const oldId = existing.id;
+          existing.id = msg.playerId;
+          remapPlayerIdInHostState(oldId, msg.playerId);
+          if (mqttClient && mqttClient.connected) {
+            mqttClient.publish(`${TOPIC_PREFIX}/${hostState.roomCode}/events`, JSON.stringify({
+              toast: `${existing.name} rejoined!`,
+              level: 'success'
+            }));
+          }
+          broadcastFromHost();
+          return;
         }
+
+        if (hostState.phase !== 'LOBBY') {
+          if (mqttClient && mqttClient.connected) {
+            mqttClient.publish(`${TOPIC_PREFIX}/${hostState.roomCode}/state/${msg.playerId}`, JSON.stringify({
+              error: 'Game already started! Use your exact original Name to rejoin.',
+              rejectJoin: true
+            }));
+          }
+          return;
+        }
+
+        hostState.players.push({
+          id: msg.playerId,
+          name: incomingName || 'Player',
+          isHost: false,
+          isBot: false,
+          hand: [],
+          finishedRank: null,
+          speech: null
+        });
         broadcastFromHost();
         return;
       }
 
       if (hostState.phase !== 'PLAYING') return;
-
       const currentPlayer = hostState.players[hostState.activeTurnIndex];
       if (!currentPlayer || currentPlayer.id !== msg.playerId) return;
 
-      // 1. LEAD NEW ROUND (PLAY_NEW)
+      // 1. LEAD NEW ROUND (MIN 2 CARDS)
       if (msg.type === 'PLAY_NEW') {
         if (hostState.declaredRank !== null) return;
         const cardIds = msg.cardIds || [];
         const minReq = (hostState.isFinalTwo && currentPlayer.hand.length === 1) ? 1 : 2;
-        if (cardIds.length < minReq) return;
-        if (!RANKS.includes(msg.declaredRank)) return;
+        if (cardIds.length < minReq || !RANKS.includes(msg.declaredRank)) return;
 
         const playedCards = [];
         currentPlayer.hand = currentPlayer.hand.filter(c => {
-          if (cardIds.includes(c.id)) {
-            playedCards.push(c);
-            return false;
-          }
+          if (cardIds.includes(c.id)) { playedCards.push(c); return false; }
           return true;
         });
         if (playedCards.length < minReq) return;
 
         clearAllSpeech();
-        setPlayerSpeech(currentPlayer.id, `Claimed ${playedCards.length} ${RANK_NAMES[msg.declaredRank]}!`);
+        setPlayerSpeech(currentPlayer.id, `${playedCards.length} ${RANK_NAMES[msg.declaredRank]}!`);
 
         hostState.pile.push(...playedCards);
         hostState.declaredRank = msg.declaredRank;
@@ -1143,29 +1412,25 @@
           count: playedCards.length,
           declaredRank: msg.declaredRank
         };
-        hostState.canCheck = true;
         hostState.skipsSinceLastPlay = 0;
-
-        // Enter Final Showdown if Final 2 and player just threw their last cards
-        if (hostState.isFinalTwo && currentPlayer.hand.length === 0) {
-          hostState.isFinalShowdown = true;
-        }
-
         hostState.activeTurnIndex = getNextActiveIndex(hostState.activeTurnIndex);
-        hostState.ticker = `${currentPlayer.name} claimed ${playedCards.length} ${RANK_NAMES[msg.declaredRank]}`;
+        hostState.ticker = msg.isTimeout
+          ? `⏰ ${currentPlayer.name} auto-played ${playedCards.length} ${RANK_NAMES[msg.declaredRank]}`
+          : `${currentPlayer.name} claimed ${playedCards.length} ${RANK_NAMES[msg.declaredRank]}`;
 
+        resetHostTurnTimer();
         broadcastFromHost();
         scheduleBotIfNeeded();
         return;
       }
 
-      // 1b. SKIP LEAD (Edge case: 3+ players, leader has only 1 card left and cannot lead min 2)
+      // 1b. SKIP LEAD (1-card edge case in 3+ player play)
       if (msg.type === 'SKIP_LEAD') {
-        if (hostState.declaredRank !== null || hostState.isFinalTwo) return;
-        if (currentPlayer.hand.length >= 2) return;
-        setPlayerSpeech(currentPlayer.id, 'Passed lead (1 card)');
+        if (hostState.declaredRank !== null || hostState.isFinalTwo || currentPlayer.hand.length >= 2) return;
+        setPlayerSpeech(currentPlayer.id, 'Passed lead');
         hostState.activeTurnIndex = getNextActiveIndex(hostState.activeTurnIndex);
-        hostState.ticker = `${currentPlayer.name} has 1 card — ${hostState.players[hostState.activeTurnIndex].name} leads!`;
+        hostState.ticker = `${currentPlayer.name} has 1 card — ${hostState.players[hostState.activeTurnIndex].name} leads`;
+        resetHostTurnTimer();
         broadcastFromHost();
         scheduleBotIfNeeded();
         return;
@@ -1177,21 +1442,17 @@
         const cardIds = msg.cardIds || [];
         if (cardIds.length < 1) return;
 
-        // Previous player's bluff is now cleared/safe
         finalizePendingSafePlayer();
 
         const playedCards = [];
         currentPlayer.hand = currentPlayer.hand.filter(c => {
-          if (cardIds.includes(c.id)) {
-            playedCards.push(c);
-            return false;
-          }
+          if (cardIds.includes(c.id)) { playedCards.push(c); return false; }
           return true;
         });
         if (playedCards.length < 1) return;
 
         clearAllSpeech();
-        setPlayerSpeech(currentPlayer.id, `Added ${playedCards.length} ${RANK_NAMES[hostState.declaredRank]}!`);
+        setPlayerSpeech(currentPlayer.id, `+${playedCards.length} ${RANK_NAMES[hostState.declaredRank]}`);
 
         hostState.pile.push(...playedCards);
         hostState.lastPlay = {
@@ -1201,17 +1462,11 @@
           count: playedCards.length,
           declaredRank: hostState.declaredRank
         };
-        hostState.canCheck = true;
         hostState.skipsSinceLastPlay = 0;
-
-        // Check if Final Showdown triggers
-        if (hostState.isFinalTwo && currentPlayer.hand.length === 0) {
-          hostState.isFinalShowdown = true;
-        }
-
         hostState.activeTurnIndex = getNextActiveIndex(hostState.activeTurnIndex);
-        hostState.ticker = `${currentPlayer.name} added ${playedCards.length} more ${RANK_NAMES[hostState.declaredRank]}`;
+        hostState.ticker = `${currentPlayer.name} added ${playedCards.length} ${RANK_NAMES[hostState.declaredRank]}`;
 
+        resetHostTurnTimer();
         broadcastFromHost();
         scheduleBotIfNeeded();
         return;
@@ -1221,36 +1476,34 @@
       if (msg.type === 'SKIP') {
         if (hostState.declaredRank === null) return;
 
-        // FINAL SHOWDOWN RULE: SKIP = INSTANT LOSS
-        if (hostState.isFinalShowdown) {
+        if (hostState.isFinalTwo) {
           const opponent = getActivePlayers().find(p => p.id !== currentPlayer.id);
-          endGame(opponent, currentPlayer, `${currentPlayer.name} skipped in Final Showdown and forfeited!`);
+          const reason = msg.isTimeout
+            ? `⏰ ${currentPlayer.name} timed out in Final 2 Showdown!`
+            : `${currentPlayer.name} skipped in Final 2 Showdown and forfeited!`;
+          endGame(opponent, currentPlayer, reason);
           return;
         }
 
-        // Previous player's bluff is no longer checkable
         finalizePendingSafePlayer();
         const activeNow = getActivePlayers();
-        if (activeNow.length === 2) {
-          hostState.isFinalTwo = true;
-        }
+        if (activeNow.length === 2) hostState.isFinalTwo = true;
 
-        setPlayerSpeech(currentPlayer.id, 'Skipped');
-        hostState.canCheck = false;
+        setPlayerSpeech(currentPlayer.id, msg.isTimeout ? '⏰ Timed out' : 'Skipped');
         hostState.skipsSinceLastPlay++;
 
         const nextIdx = getNextActiveIndex(hostState.activeTurnIndex);
         const nextPlayer = hostState.players[nextIdx];
 
-        // All-Skip Discard check
         if ((hostState.lastPlay && nextPlayer.id === hostState.lastPlay.playerId) || hostState.skipsSinceLastPlay >= activeNow.length) {
           const disc = hostState.pile.length;
           hostState.discardedCount += disc;
           const leaderIdx = hostState.players.findIndex(p => p.id === hostState.lastPlay.playerId);
-          startFreshRound(leaderIdx, `All skipped! ${disc} cards discarded. ${hostState.players[leaderIdx].name} leads!`);
+          startFreshRound(leaderIdx, `All skipped! ${disc} cards discarded.`);
         } else {
           hostState.activeTurnIndex = nextIdx;
-          hostState.ticker = `${currentPlayer.name} skipped.`;
+          hostState.ticker = msg.isTimeout ? `⏰ ${currentPlayer.name} auto-skipped` : `${currentPlayer.name} skipped`;
+          resetHostTurnTimer();
         }
 
         broadcastFromHost();
@@ -1258,36 +1511,37 @@
         return;
       }
 
-      // 4. CHECK BLUFF (IMMEDIATE NEXT PLAYER ONLY)
+      // 4. CHECK BLUFF (ALWAYS AVAILABLE WHEN ANOTHER PLAYER THREW)
       if (msg.type === 'CHECK') {
-        if (!hostState.canCheck || !hostState.lastPlay) return;
+        if (!hostState.lastPlay || hostState.lastPlay.playerId === currentPlayer.id) return;
+
+        stopHostTimerWatchdog();
+        hostState.turnEndsAt = null;
 
         const accusedIdx = hostState.players.findIndex(p => p.id === hostState.lastPlay.playerId);
         const accused = hostState.players[accusedIdx];
         const checkerIdx = hostState.activeTurnIndex;
         const checker = currentPlayer;
 
-        setPlayerSpeech(checker.id, 'CHECK BLUFF! 🚨');
+        setPlayerSpeech(checker.id, 'Bluff! 🚨');
 
         const claimed = hostState.lastPlay.declaredRank;
         const revealedCards = hostState.lastPlay.cards;
         const wasLie = revealedCards.some(c => c.rank !== claimed);
 
         let resultText = '';
-        if (hostState.isFinalShowdown) {
+        if (hostState.isFinalTwo) {
           if (wasLie) {
-            resultText = `${checker.name} caught the bluff and WINS IMMEDIATELY!`;
+            resultText = `${checker.name} caught the bluff & WINS!`;
           } else if (accused.hand.length === 0) {
-            resultText = `${accused.name} was TRUTHFUL with 0 cards left and WINS!`;
+            resultText = `${accused.name} was honest on their last cards & WINS!`;
           } else {
-            resultText = `${accused.name} was TRUTHFUL! ${checker.name} takes the pile and play continues!`;
+            resultText = `${accused.name} was honest! ${checker.name} takes ${hostState.pile.length} cards.`;
           }
         } else {
-          if (wasLie) {
-            resultText = `${accused.name} takes all ${hostState.pile.length} cards! ${checker.name} leads next.`;
-          } else {
-            resultText = `${checker.name} takes all ${hostState.pile.length} cards! ${accused.name} leads next.`;
-          }
+          resultText = wasLie
+            ? `${accused.name} takes ${hostState.pile.length} cards · ${checker.name} leads next`
+            : `${checker.name} takes ${hostState.pile.length} cards · ${accused.name} leads next`;
         }
 
         hostState.phase = 'REVEAL';
@@ -1304,39 +1558,36 @@
         };
         broadcastFromHost();
 
-        // Dramatic reveal duration based on card count (min 3.5s)
-        const waitMs = Math.min(5500, 3200 + revealedCards.length * 300);
+        const waitMs = Math.min(5000, 3000 + revealedCards.length * 280);
         revealTimer = setTimeout(() => {
           if (!hostState || hostState.phase !== 'REVEAL') return;
 
-          if (hostState.isFinalShowdown) {
+          if (hostState.isFinalTwo) {
             if (wasLie) {
-              endGame(checker, accused, `${checker.name} caught ${accused.name}'s bluff in Final Showdown!`);
+              endGame(checker, accused, `${checker.name} caught ${accused.name}'s bluff in Final 2!`);
               return;
             }
             if (accused.hand.length === 0) {
-              endGame(accused, checker, `${accused.name} played their final cards truthfully!`);
+              endGame(accused, checker, `${accused.name} played their final cards honestly!`);
               return;
             }
-            // Truthful & accused still has cards -> checker takes pile, play continues!
             checker.hand.push(...hostState.pile);
             hostState.phase = 'PLAYING';
             hostState.revealData = null;
-            startFreshRound(accusedIdx, `${accused.name} was truthful! Play continues.`);
+            startFreshRound(accusedIdx, `${accused.name} was honest! Play continues.`);
             broadcastFromHost();
             scheduleBotIfNeeded();
             return;
           }
 
-          // Standard Outcome (3+ players or normal 2-player before 0 cards)
           if (wasLie) {
             accused.hand.push(...hostState.pile);
             hostState.phase = 'PLAYING';
             hostState.revealData = null;
-            startFreshRound(checkerIdx, `${checker.name} caught the bluff! Leads next round.`);
+            startFreshRound(checkerIdx, `${checker.name} caught the bluff!`);
           } else {
             checker.hand.push(...hostState.pile);
-            if (!hostState.isFinalTwo && accused.hand.length === 0 && accused.finishedRank === null) {
+            if (accused.hand.length === 0 && accused.finishedRank === null) {
               const rankNum = hostState.finishOrder.length + 1;
               accused.finishedRank = rankNum;
               hostState.finishOrder.push({ id: accused.id, name: accused.name, rank: rankNum });
@@ -1344,7 +1595,7 @@
             }
             hostState.phase = 'PLAYING';
             hostState.revealData = null;
-            startFreshRound(accusedIdx, `${accused.name} was truthful! Leads next round.`);
+            startFreshRound(accusedIdx, `${accused.name} was honest!`);
           }
 
           broadcastFromHost();
@@ -1361,15 +1612,12 @@
       if (!isHost || !hostState || hostState.phase !== 'PLAYING') return;
       const p = hostState.players[hostState.activeTurnIndex];
       if (!p || !p.isBot) return;
-
-      const delay = 1100 + Math.floor(Math.random() * 450);
-      botTimer = setTimeout(() => executeBotTurn(p), delay);
+      botTimer = setTimeout(() => executeBotTurn(p), 1100 + Math.floor(Math.random() * 550));
     }
 
     function executeBotTurn(bot) {
       if (!hostState || hostState.phase !== 'PLAYING') return;
 
-      // 1. Leading a New Round
       if (hostState.declaredRank === null) {
         if (!hostState.isFinalTwo && bot.hand.length < 2) {
           handleHostIncoming({ type: 'SKIP_LEAD', playerId: bot.id });
@@ -1381,51 +1629,33 @@
 
         if (bestRank && Math.random() < 0.72) {
           const matching = bot.hand.filter(c => c.rank === bestRank).slice(0, 3);
-          handleHostIncoming({
-            type: 'PLAY_NEW',
-            playerId: bot.id,
-            cardIds: matching.map(c => c.id),
-            declaredRank: bestRank
-          });
+          handleHostIncoming({ type: 'PLAY_NEW', playerId: bot.id, cardIds: matching.map(c => c.id), declaredRank: bestRank });
         } else {
-          // Occasional bluff lead
-          const take = Math.min(2, bot.hand.length);
-          const chosen = bot.hand.slice(0, take);
+          const chosen = bot.hand.slice(0, Math.min(2, bot.hand.length));
           const fakeRank = RANKS[Math.floor(Math.random() * RANKS.length)];
-          handleHostIncoming({
-            type: 'PLAY_NEW',
-            playerId: bot.id,
-            cardIds: chosen.map(c => c.id),
-            declaredRank: fakeRank
-          });
+          handleHostIncoming({ type: 'PLAY_NEW', playerId: bot.id, cardIds: chosen.map(c => c.id), declaredRank: fakeRank });
         }
         return;
       }
 
-      // 2. Ongoing Round
       const target = hostState.declaredRank;
       const matching = bot.hand.filter(c => c.rank === target);
+      const canCheck = Boolean(hostState.lastPlay && hostState.lastPlay.playerId !== bot.id);
 
-      // Final Showdown: Never Skip! Either Check or Add
-      if (hostState.isFinalShowdown) {
-        if (bot.hand.length === 0) {
-          handleHostIncoming({ type: 'CHECK', playerId: bot.id });
-          return;
-        }
-        if (hostState.canCheck && Math.random() < 0.45) {
-          handleHostIncoming({ type: 'CHECK', playerId: bot.id });
-          return;
+      if (hostState.isFinalTwo) {
+        if (bot.hand.length === 0) { handleHostIncoming({ type: 'CHECK', playerId: bot.id }); return; }
+        if (canCheck && (matching.length === 0 || Math.random() < 0.42)) {
+          handleHostIncoming({ type: 'CHECK', playerId: bot.id }); return;
         }
         const playCard = matching.length > 0 ? matching[0] : bot.hand[0];
         handleHostIncoming({ type: 'ADD', playerId: bot.id, cardIds: [playCard.id] });
         return;
       }
 
-      // Normal ongoing play
-      if (hostState.canCheck && hostState.lastPlay) {
+      if (canCheck && hostState.lastPlay) {
         const impossible = hostState.lastPlay.count > hostState.deckCount * 4;
         const suspicious = hostState.lastPlay.count >= hostState.deckCount * 2 + 1;
-        if (impossible || (suspicious && Math.random() < 0.65) || Math.random() < 0.2) {
+        if (impossible || (suspicious && Math.random() < 0.65) || Math.random() < 0.18) {
           handleHostIncoming({ type: 'CHECK', playerId: bot.id });
           return;
         }
@@ -1442,8 +1672,51 @@
     }
 
     /* ============================================================
-       6. CLIENT UI RENDERING
+       6. CLIENT TIMER & UI RENDERING
     ============================================================ */
+    function startClientTimerLoop() {
+      if (clientTimerInterval) clearInterval(clientTimerInterval);
+      clientTimerInterval = setInterval(updateClientTimerUI, 120);
+      updateClientTimerUI();
+    }
+
+    function stopClientTimerLoop() {
+      if (clientTimerInterval) { clearInterval(clientTimerInterval); clientTimerInterval = null; }
+    }
+
+    function updateClientTimerUI() {
+      const pill = document.getElementById('top-timer-pill');
+      const activeBar = document.getElementById('active-seat-timer-bar');
+
+      if (!currentPublicState || currentPublicState.phase !== 'PLAYING') {
+        pill.textContent = '⏱ --:--';
+        pill.classList.remove('timer-urgent', 'text-red-300', 'border-red-500');
+        if (activeBar) activeBar.style.width = '100%';
+        return;
+      }
+
+      const remainingMs = Math.max(0, clientTurnEndsAt - Date.now());
+      const pct = Math.max(0, Math.min(100, (remainingMs / clientTurnDurationMs) * 100));
+      const secLeft = Math.ceil(remainingMs / 1000);
+
+      pill.textContent = `⏱ ${formatClock(remainingMs)}`;
+      if (activeBar) activeBar.style.width = `${pct}%`;
+
+      if (secLeft <= 10 && secLeft > 0) {
+        pill.classList.add('timer-urgent', 'text-red-300', 'border-red-500');
+        pill.classList.remove('text-amber-300', 'border-amber-400/35');
+        if (activeBar) activeBar.className = 'h-full rounded-full bg-red-500 transition-all duration-150';
+        if (secLeft !== lastBeepSecond) {
+          lastBeepSecond = secLeft;
+          playSound('tick');
+        }
+      } else {
+        pill.classList.remove('timer-urgent', 'text-red-300', 'border-red-500');
+        pill.classList.add('text-amber-300', 'border-amber-400/35');
+        if (activeBar) activeBar.className = 'h-full rounded-full bg-amber-400 transition-all duration-150';
+      }
+    }
+
     function switchView(viewId) {
       ['view-home', 'view-lobby', 'view-game'].forEach(id => {
         document.getElementById(id).classList.toggle('hidden', id !== viewId);
@@ -1455,38 +1728,47 @@
       currentPublicState = state;
       myHand = state.myHand || [];
 
-      // Keep only still-existing selected IDs
       const validIds = new Set(myHand.map(c => c.id));
       selectedCardIds = selectedCardIds.filter(id => validIds.has(id));
 
-      // Sound cues on state changes
+      clientTurnDurationMs = (state.turnDurationSec || 60) * 1000;
+      clientTurnEndsAt = Date.now() + (state.turnRemainingMs || 0);
+      if (state.turnRemainingMs > 10500) lastBeepSecond = -1;
+
       if (state.phase === 'PLAYING' && state.pileCount > lastPileCountRendered) {
         playSound('throw');
       }
       lastPileCountRendered = state.pileCount;
 
       if (state.phase === 'LOBBY') {
+        stopClientTimerLoop();
         switchView('view-lobby');
         renderLobby(state);
-        document.getElementById('modal-reveal').classList.add('hidden');
         document.getElementById('modal-gameover').classList.add('hidden');
       } else if (state.phase === 'PLAYING' || state.phase === 'REVEAL') {
         switchView('view-game');
         renderGameTable(state);
+        startClientTimerLoop();
         if (state.phase === 'REVEAL' && state.revealData) {
           if (state.revealData.ts !== lastRevealTimestamp) {
             lastRevealTimestamp = state.revealData.ts;
             playSound('alarm');
-            renderRevealModal(state.revealData);
+            renderInlineReveal(state.revealData);
           }
+          document.getElementById('center-play-view').classList.add('hidden');
+          document.getElementById('center-reveal-view').classList.remove('hidden');
         } else {
-          document.getElementById('modal-reveal').classList.add('hidden');
+          document.getElementById('center-play-view').classList.remove('hidden');
+          document.getElementById('center-reveal-view').classList.add('hidden');
         }
         document.getElementById('modal-gameover').classList.add('hidden');
       } else if (state.phase === 'GAMEOVER') {
+        stopClientTimerLoop();
+        clearSession();
         switchView('view-game');
         renderGameTable(state);
-        document.getElementById('modal-reveal').classList.add('hidden');
+        document.getElementById('center-reveal-view').classList.add('hidden');
+        document.getElementById('center-play-view').classList.remove('hidden');
         if (prevPhase !== 'GAMEOVER') playSound('win');
         renderGameOverModal(state);
       }
@@ -1499,64 +1781,66 @@
       document.getElementById('host-settings-panel').classList.toggle('hidden', !isHost);
       document.getElementById('guest-settings-info').classList.toggle('hidden', isHost);
       document.getElementById('btn-start-game').classList.toggle('hidden', !isHost);
+      document.getElementById('btn-add-bot').classList.toggle('hidden', !isHost);
 
       if (isHost) {
-        document.getElementById('btn-start-game').disabled = state.players.length < 2;
         document.querySelectorAll('.deck-btn').forEach(btn => {
-          const d = Number(btn.dataset.decks);
-          btn.className = d === state.deckCount
-            ? 'deck-btn py-2.5 rounded-xl font-bold text-xs border transition bg-amber-400 text-slate-950 border-amber-300 shadow'
-            : 'deck-btn py-2.5 rounded-xl font-bold text-xs border transition bg-slate-900 text-slate-300 border-white/10';
+          const active = Number(btn.dataset.decks) === state.deckCount;
+          btn.className = active
+            ? 'deck-btn px-3 py-1 rounded-lg text-xs font-bold border bg-amber-400/20 text-amber-300 border-amber-400'
+            : 'deck-btn px-3 py-1 rounded-lg text-xs font-bold border bg-slate-900 text-slate-400 border-white/10';
+        });
+        document.querySelectorAll('.timer-btn').forEach(btn => {
+          const active = Number(btn.dataset.timer) === state.turnDurationSec;
+          btn.className = active
+            ? 'timer-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-amber-400/20 text-amber-300 border-amber-400'
+            : 'timer-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-slate-900 text-slate-400 border-white/10';
         });
       } else {
-        document.getElementById('guest-deck-label').textContent = `${state.deckCount} Deck${state.deckCount > 1 ? 's' : ''} (${state.deckCount * 52} Cards)`;
+        document.getElementById('guest-deck-label').textContent = `${state.deckCount} Deck${state.deckCount > 1 ? 's' : ''}`;
+        document.getElementById('guest-timer-label').textContent = formatTimerLabel(state.turnDurationSec);
       }
 
       const list = document.getElementById('lobby-players-list');
       list.innerHTML = '';
       state.players.forEach(p => {
         const row = document.createElement('div');
-        row.className = 'flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/10';
+        row.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/80 border border-white/5';
         row.innerHTML = `
           <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-full bg-emerald-900 border border-amber-400/30 text-amber-300 font-bold text-xs flex items-center justify-center">
+            <div class="w-7 h-7 rounded-full bg-emerald-900/90 border border-white/10 text-amber-300 font-bold text-xs flex items-center justify-center">
               ${p.isBot ? '🤖' : p.name.charAt(0).toUpperCase()}
             </div>
-            <div>
-              <div class="font-bold text-sm text-white">${p.name} ${p.id === myId ? '<span class="text-emerald-400 text-xs">(You)</span>' : ''}</div>
-            </div>
+            <span class="text-xs font-bold text-white">${p.name} ${p.id === myId ? '<span class="text-emerald-400">(You)</span>' : ''}</span>
           </div>
           <div class="flex items-center gap-1.5">
-            ${p.isHost ? '<span class="px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[10px] font-black uppercase">Host</span>' : ''}
-            ${p.isBot ? '<span class="px-2 py-0.5 rounded bg-sky-400/20 text-sky-300 text-[10px] font-black uppercase">Bot</span>' : ''}
-            ${isHost && !p.isHost ? `<button data-kick="${p.id}" class="kick-btn px-2 py-1 rounded-lg bg-red-950/80 border border-red-500/40 text-red-300 text-[10px] font-bold">✕</button>` : ''}
+            ${p.isHost ? '<span class="px-2 py-0.5 rounded bg-amber-400/15 text-amber-300 text-[10px] font-bold">HOST</span>' : ''}
+            ${p.isBot ? '<span class="px-2 py-0.5 rounded bg-sky-400/15 text-sky-300 text-[10px] font-bold">BOT</span>' : ''}
+            ${isHost && !p.isHost ? `<button data-kick="${p.id}" class="kick-btn w-6 h-6 rounded-full bg-red-500/15 text-red-400 text-[10px] font-bold">✕</button>` : ''}
           </div>
         `;
         list.appendChild(row);
       });
 
       document.querySelectorAll('.kick-btn').forEach(btn => {
-        btn.onclick = () => kickPlayer(btn.dataset.kick);
+        btn.onclick = () => {
+          if (!isHost || !hostState) return;
+          hostState.players = hostState.players.filter(p => p.id !== btn.dataset.kick);
+          if (mqttClient && mqttClient.connected) {
+            mqttClient.publish(`${TOPIC_PREFIX}/${hostState.roomCode}/events`, JSON.stringify({ kickedId: btn.dataset.kick }));
+          }
+          broadcastFromHost();
+        };
       });
-    }
-
-    function kickPlayer(targetId) {
-      if (!isHost || !hostState) return;
-      hostState.players = hostState.players.filter(p => p.id !== targetId);
-      if (mqttClient && mqttClient.connected) {
-        mqttClient.publish(`${TOPIC_PREFIX}/${hostState.roomCode}/events`, JSON.stringify({ kickedId: targetId }));
-      }
-      broadcastFromHost();
     }
 
     function renderGameTable(state) {
       document.getElementById('game-room-badge').textContent = state.roomCode;
-      document.getElementById('game-deck-badge').textContent = `${state.deckCount} Deck${state.deckCount > 1 ? 's' : ''} • ${state.deckCount * 52}`;
+      document.getElementById('game-deck-badge').textContent = `${state.deckCount}D`;
       document.getElementById('game-discard-badge').textContent = `🗑 ${state.discardedCount}`;
-      document.getElementById('final-showdown-banner').classList.toggle('hidden', !state.isFinalShowdown);
-      document.getElementById('game-ticker').textContent = state.ticker || '';
+      document.getElementById('final-showdown-banner').classList.toggle('hidden', !state.isFinalTwo);
 
-      // Players Strip with Speech Bubbles
+      // ZONE 2: Sleek Opponents Strip
       const pBar = document.getElementById('game-players-bar');
       pBar.innerHTML = '';
       state.players.forEach((p, idx) => {
@@ -1565,80 +1849,75 @@
         const wrap = document.createElement('div');
         wrap.className = 'relative shrink-0';
 
-        const bubbleHTML = (p.speech && p.speech.text) ? `
-          <div class="speech-bubble absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full bg-amber-300 text-slate-950 text-[10px] font-black shadow-lg z-20">
-            ${p.speech.text}
-          </div>
-        ` : '';
+        const bubble = (p.speech && p.speech.text)
+          ? `<div class="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full bg-amber-300 text-slate-950 text-[10px] font-black shadow z-20">${p.speech.text}</div>`
+          : '';
 
         wrap.innerHTML = `
-          ${bubbleHTML}
-          <div class="px-3 py-1.5 rounded-xl border flex items-center gap-2 transition ${
-            isTurn ? 'bg-amber-400/20 border-amber-400 turn-glow' :
-            isSafe ? 'bg-emerald-950/70 border-emerald-400/40 opacity-75' :
-            'bg-slate-900/85 border-white/10'
+          ${bubble}
+          <div class="px-2.5 py-1.5 rounded-xl border transition min-w-[92px] ${
+            isTurn ? 'bg-amber-400/15 border-amber-400 active-seat-glow' :
+            isSafe ? 'bg-emerald-950/60 border-emerald-400/30 opacity-70' :
+            'bg-slate-900/75 border-white/10'
           }">
-            <div class="w-7 h-7 rounded-full bg-slate-800 border border-white/15 flex items-center justify-center text-xs font-bold text-amber-300">
-              ${p.isBot ? '🤖' : p.name.charAt(0).toUpperCase()}
-            </div>
-            <div>
-              <div class="text-xs font-bold ${isTurn ? 'text-amber-300' : 'text-white'} leading-tight">
-                ${p.name}${p.id === myId ? ' (You)' : ''}
+            <div class="flex items-center gap-1.5">
+              <div class="w-6 h-6 rounded-full bg-slate-800 text-amber-300 text-[11px] font-bold flex items-center justify-center shrink-0">
+                ${p.isBot ? '🤖' : p.name.charAt(0).toUpperCase()}
               </div>
-              <div class="text-[10px] font-semibold ${isSafe ? 'text-emerald-400' : 'text-slate-400'}">
-                ${isSafe ? `SAFE #${p.finishedRank}` : `${p.cardCount} card${p.cardCount !== 1 ? 's' : ''}`}
+              <div class="min-w-0">
+                <div class="text-[11px] font-bold truncate max-w-[68px] ${isTurn ? 'text-amber-300' : 'text-white'} leading-tight">
+                  ${p.name}
+                </div>
+                <div class="text-[10px] font-semibold ${isSafe ? 'text-emerald-400' : 'text-slate-400'} leading-tight">
+                  ${isSafe ? `SAFE #${p.finishedRank}` : `${p.cardCount} cards`}
+                </div>
               </div>
             </div>
+            ${isTurn ? `<div class="w-full h-1 rounded-full bg-slate-950/80 mt-1.5 overflow-hidden"><div id="active-seat-timer-bar" class="h-full w-full bg-amber-400 rounded-full"></div></div>` : ''}
           </div>
         `;
         pBar.appendChild(wrap);
       });
 
-      // Active Claim Banner
+      // ZONE 3: Center Arena
       const rankLabel = document.getElementById('claim-rank-label');
       const lastPlayEl = document.getElementById('claim-last-play');
       if (state.declaredRank) {
-        rankLabel.textContent = `CURRENT RANK: ${RANK_NAMES[state.declaredRank].toUpperCase()} (${state.declaredRank})`;
-        lastPlayEl.textContent = state.lastPlay
-          ? `Last Play: ${state.lastPlay.playerName} claimed ${state.lastPlay.count} ${RANK_NAMES[state.lastPlay.declaredRank]}`
-          : 'Ongoing round';
+        rankLabel.textContent = `CLAIM: ${RANK_NAMES[state.declaredRank].toUpperCase()} (${state.declaredRank})`;
+        lastPlayEl.textContent = state.ticker || '';
       } else {
-        rankLabel.textContent = 'NEW ROUND';
-        lastPlayEl.textContent = 'Lead with 2+ cards & declare any rank!';
+        rankLabel.textContent = 'NEW ROUND · LEAD 2+ CARDS';
+        lastPlayEl.textContent = state.ticker || 'Select 2+ cards to start';
       }
 
-      // Center Pile Visual
       const stack = document.getElementById('pile-stack-visual');
       stack.innerHTML = '';
-      const visualCount = Math.min(state.pileCount, 6);
+      const visualCount = Math.min(state.pileCount, 5);
       if (visualCount === 0) {
-        stack.innerHTML = `<div class="w-[62px] h-[90px] rounded-xl border-2 border-dashed border-amber-400/30 flex items-center justify-center text-[10px] text-amber-300/40 font-black">EMPTY</div>`;
+        stack.innerHTML = `<div class="w-[56px] h-[80px] rounded-xl border border-dashed border-white/20 flex items-center justify-center text-[10px] text-white/30 font-bold">EMPTY</div>`;
       } else {
         for (let i = 0; i < visualCount; i++) {
           const cb = document.createElement('div');
-          const rot = (i - 2.5) * 4;
+          const rot = (i - 2) * 4;
           cb.className = 'card-back absolute inset-0' + (i === visualCount - 1 ? ' pile-throw-anim' : '');
           cb.style.setProperty('--rot', `${rot}deg`);
-          cb.style.transform = `translate(${i * 1.5}px, ${-i * 1.5}px) rotate(${rot}deg)`;
+          cb.style.transform = `translate(${i * 1.2}px, ${-i * 1.2}px) rotate(${rot}deg)`;
           stack.appendChild(cb);
         }
       }
       document.getElementById('pile-count-badge').textContent = state.pileCount;
-      document.getElementById('pile-text-count').textContent = `${state.pileCount} Card${state.pileCount !== 1 ? 's' : ''}`;
 
-      // Turn Pill
+      // Turn Status Micro-Pill
       const activePlayer = state.players[state.activeTurnIndex];
       const isMyTurn = activePlayer && activePlayer.id === myId && state.phase === 'PLAYING';
       const pill = document.getElementById('turn-status-pill');
 
       if (isMyTurn) {
-        pill.textContent = state.declaredRank
-          ? `🔥 YOUR TURN — Add ${RANK_NAMES[state.declaredRank]}, Check, or Skip!`
-          : `🔥 YOUR TURN TO LEAD — Select 2+ cards & Declare!`;
-        pill.className = 'mt-3 px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 text-xs font-black tracking-wide shadow-lg';
+        pill.textContent = state.declaredRank ? 'YOUR TURN' : 'YOUR TURN TO LEAD';
+        pill.className = 'mt-2 px-3 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black tracking-wider uppercase shadow';
       } else if (activePlayer) {
-        pill.textContent = `⏳ Waiting for ${activePlayer.name}...`;
-        pill.className = 'mt-3 px-4 py-1.5 rounded-full bg-slate-900/85 border border-white/15 text-slate-200 text-xs font-semibold';
+        pill.textContent = `${activePlayer.name}'s turn`;
+        pill.className = 'mt-2 px-3 py-0.5 rounded-full bg-white/5 text-slate-400 text-[10px] font-semibold';
       }
 
       renderMyHand();
@@ -1652,13 +1931,13 @@
         <div class="playing-card ${colorClass} ${extraClass}" data-id="${card.id}">
           ${badgeHTML}
           <div class="text-left leading-none">
-            <div class="text-base font-black tracking-tight">${card.rank}</div>
-            <div class="text-xs -mt-0.5">${card.suit}</div>
+            <div class="text-sm font-black tracking-tight">${card.rank}</div>
+            <div class="text-[11px] -mt-0.5">${card.suit}</div>
           </div>
-          <div class="text-center text-3xl leading-none drop-shadow-sm">${card.suit}</div>
+          <div class="text-center text-2xl leading-none">${card.suit}</div>
           <div class="text-right leading-none rotate-180">
-            <div class="text-base font-black tracking-tight">${card.rank}</div>
-            <div class="text-xs -mt-0.5">${card.suit}</div>
+            <div class="text-sm font-black tracking-tight">${card.rank}</div>
+            <div class="text-[11px] -mt-0.5">${card.suit}</div>
           </div>
         </div>
       `;
@@ -1668,8 +1947,12 @@
       const container = document.getElementById('player-hand-container');
       container.innerHTML = '';
 
+      // Smart dynamic overlap based on hand size
+      const overlap = myHand.length > 22 ? '-34px' : myHand.length > 14 ? '-28px' : '-20px';
+      container.style.setProperty('--card-overlap', overlap);
+
       if (myHand.length === 0) {
-        container.innerHTML = `<div class="w-full text-center text-xs text-emerald-300/70 font-bold py-10">No cards left in your hand!</div>`;
+        container.innerHTML = `<div class="w-full text-center text-xs text-emerald-300/70 font-bold py-8">No cards left!</div>`;
       } else {
         myHand.forEach((card, idx) => {
           const selPos = selectedCardIds.indexOf(card.id);
@@ -1695,28 +1978,27 @@
       }
 
       document.getElementById('selected-count').textContent = selectedCardIds.length;
+      document.getElementById('my-card-count-badge').textContent = `${myHand.length} Card${myHand.length !== 1 ? 's' : ''}`;
     }
 
+    /**
+     * ALWAYS-ACTIVE THUMB ACTION DOCK (NEVER GRAYED OUT)
+     */
     function renderActionBar(state, isMyTurn) {
       const bar = document.getElementById('action-bar');
       bar.innerHTML = '';
 
       if (!isMyTurn) {
         bar.className = 'grid grid-cols-1 mt-1';
-        bar.innerHTML = `<button disabled class="py-3.5 rounded-xl bg-slate-900/75 border border-white/10 text-slate-400 font-bold text-sm">Waiting for your turn...</button>`;
+        bar.innerHTML = `<div class="py-3 rounded-xl bg-white/5 border border-white/5 text-slate-400 font-semibold text-xs text-center">Waiting for your turn · Pre-select cards anytime</div>`;
         return;
       }
 
-      // CASE A: LEADING A NEW ROUND
+      // LEADING A NEW ROUND
       if (state.declaredRank === null) {
-        // Edge case: 3+ players and player only has 1 card left
         if (!state.isFinalTwo && myHand.length === 1) {
           bar.className = 'grid grid-cols-1 mt-1';
-          bar.innerHTML = `
-            <button id="act-skip-lead" class="py-3.5 rounded-xl btn-slate font-black text-sm uppercase">
-              Skip Lead (Need 2+ cards to lead)
-            </button>
-          `;
+          bar.innerHTML = `<button id="act-skip-lead" class="py-3 rounded-xl btn-neutral font-extrabold text-xs uppercase">Skip Lead (Need 2+ Cards)</button>`;
           document.getElementById('act-skip-lead').onclick = () => {
             playSound('tap');
             sendToHost({ type: 'SKIP_LEAD', playerId: myId });
@@ -1725,50 +2007,66 @@
         }
 
         const minReq = (state.isFinalTwo && myHand.length === 1) ? 1 : 2;
-        const canLead = selectedCardIds.length >= minReq;
+        const selCount = selectedCardIds.length;
         bar.className = 'grid grid-cols-1 mt-1';
         bar.innerHTML = `
-          <button id="act-play-declare" ${canLead ? '' : 'disabled'}
-            class="py-3.5 rounded-xl btn-gold font-black text-sm tracking-wide uppercase disabled:opacity-40 disabled:pointer-events-none">
-            ${canLead ? `Play & Declare (${selectedCardIds.length} Cards)` : `Select at least ${minReq} cards to Lead`}
+          <button id="act-play-declare" class="py-3 rounded-xl btn-primary font-black text-xs uppercase tracking-wider">
+            ${selCount >= minReq ? `Declare & Play (${selCount})` : `Select ${minReq}+ Cards to Lead`}
           </button>
         `;
-        document.getElementById('act-play-declare').onclick = openRankPicker;
+        document.getElementById('act-play-declare').onclick = () => {
+          if (selectedCardIds.length < minReq) {
+            playSound('error');
+            shakeHandArea();
+            showToast(`Select at least ${minReq} cards to lead!`, 'error');
+            return;
+          }
+          openDeclareSheet();
+        };
         return;
       }
 
-      // CASE B: CONTINUING AN ONGOING ROUND
+      // ACTIVE ROUND — 3 EQUAL ALWAYS-ACTIVE BUTTONS
       bar.className = 'grid grid-cols-3 gap-2 mt-1';
-      const canAdd = selectedCardIds.length >= 1;
-      const canCheck = state.canCheck;
-      const rName = RANK_NAMES[state.declaredRank];
-      const skipLabel = state.isFinalShowdown ? 'Skip (Lose)' : 'Skip';
-      const skipClass = state.isFinalShowdown ? 'btn-crimson' : 'btn-slate';
+      const selCount = selectedCardIds.length;
+      const skipLabel = state.isFinalTwo ? 'Skip (Lose)' : 'Skip';
+      const skipClass = state.isFinalTwo ? 'btn-danger' : 'btn-neutral';
 
       bar.innerHTML = `
-        <button id="act-add" ${canAdd ? '' : 'disabled'}
-          class="py-3.5 px-1 rounded-xl btn-emerald font-black text-[11px] sm:text-xs uppercase leading-tight disabled:opacity-35 disabled:pointer-events-none">
-          ${canAdd ? `Add ${selectedCardIds.length} ${rName}` : `Add ${rName}`}
+        <button id="act-add" class="py-3 px-1 rounded-xl btn-emerald font-black text-xs uppercase">
+          Add (${selCount})
         </button>
-        <button id="act-check" ${canCheck ? '' : 'disabled'}
-          class="py-3.5 px-1 rounded-xl btn-crimson font-black text-[11px] sm:text-xs uppercase leading-tight disabled:opacity-30 disabled:pointer-events-none">
-          🚨 Check Bluff!
+        <button id="act-check" class="py-3 px-1 rounded-xl btn-danger font-black text-xs uppercase">
+          Check Bluff
         </button>
-        <button id="act-skip" class="py-3.5 px-1 rounded-xl ${skipClass} font-black text-[11px] sm:text-xs uppercase leading-tight">
+        <button id="act-skip" class="py-3 px-1 rounded-xl ${skipClass} font-black text-xs uppercase">
           ${skipLabel}
         </button>
       `;
 
       document.getElementById('act-add').onclick = () => {
+        if (selectedCardIds.length < 1) {
+          playSound('error');
+          shakeHandArea();
+          showToast('Tap 1 or more cards to add', 'error');
+          return;
+        }
         playSound('throw');
         sendToHost({ type: 'ADD', playerId: myId, cardIds: [...selectedCardIds] });
         selectedCardIds = [];
       };
+
       document.getElementById('act-check').onclick = () => {
+        if (!state.lastPlay || state.lastPlay.playerId === myId) {
+          playSound('error');
+          showToast('No opponent play to check!', 'error');
+          return;
+        }
         playSound('alarm');
         sendToHost({ type: 'CHECK', playerId: myId });
         selectedCardIds = [];
       };
+
       document.getElementById('act-skip').onclick = () => {
         playSound('tap');
         sendToHost({ type: 'SKIP', playerId: myId });
@@ -1776,8 +2074,7 @@
       };
     }
 
-    function renderRevealModal(data) {
-      const modal = document.getElementById('modal-reveal');
+    function renderInlineReveal(data) {
       const badge = document.getElementById('reveal-badge');
       const title = document.getElementById('reveal-title');
       const sub = document.getElementById('reveal-subtitle');
@@ -1785,36 +2082,30 @@
       const outcome = document.getElementById('reveal-outcome');
 
       if (data.wasLie) {
-        badge.textContent = '🚨 BLUFF CAUGHT!';
-        badge.className = 'inline-block px-4 py-1 rounded-full text-xs font-black uppercase tracking-widest mb-2 bg-red-600 text-white shadow-lg';
+        badge.textContent = '🚨 BLUFF CAUGHT';
+        badge.className = 'inline-block px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest mb-1 bg-red-600 text-white';
         title.textContent = `${data.accusedName} was BLUFFING!`;
       } else {
-        badge.textContent = '✅ TRUTHFUL PLAY!';
-        badge.className = 'inline-block px-4 py-1 rounded-full text-xs font-black uppercase tracking-widest mb-2 bg-emerald-600 text-white shadow-lg';
+        badge.textContent = '✅ HONEST PLAY';
+        badge.className = 'inline-block px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest mb-1 bg-emerald-600 text-white';
         title.textContent = `${data.accusedName} told the TRUTH!`;
       }
 
-      sub.textContent = `${data.checkerName} checked • Claimed: ${RANK_NAMES[data.declaredRank]} (${data.declaredRank})`;
+      sub.textContent = `${data.checkerName} checked · Claimed ${RANK_NAMES[data.declaredRank]}`;
       outcome.textContent = data.resultText;
 
       cardsBox.innerHTML = '';
       data.cards.forEach((c, idx) => {
         const isMatch = c.rank === data.declaredRank;
         const wrap = document.createElement('div');
-        const extra = `reveal-card ${isMatch ? 'reveal-truth' : 'reveal-lie'}`;
-        wrap.innerHTML = createCardHTML(c, extra, isMatch ? '✓' : '✕');
-        const cardEl = wrap.firstElementChild;
-        cardEl.style.animationDelay = `${idx * 220}ms`;
-        const b = cardEl.querySelector('.sel-badge');
-        if (b) {
-          b.style.background = isMatch ? '#10b981' : '#ef4444';
-          b.style.color = '#ffffff';
-        }
-        cardsBox.appendChild(cardEl);
-        setTimeout(() => playSound('flip'), idx * 220 + 80);
+        wrap.innerHTML = createCardHTML(c, `reveal-card ${isMatch ? 'reveal-truth' : 'reveal-lie'}`, isMatch ? '✓' : '✕');
+        const el = wrap.firstElementChild;
+        el.style.animationDelay = `${idx * 200}ms`;
+        const b = el.querySelector('.sel-badge');
+        if (b) { b.style.background = isMatch ? '#10b981' : '#ef4444'; b.style.color = '#ffffff'; }
+        cardsBox.appendChild(el);
+        setTimeout(() => playSound('flip'), idx * 200 + 70);
       });
-
-      modal.classList.remove('hidden');
     }
 
     function renderGameOverModal(state) {
@@ -1824,21 +2115,15 @@
 
       state.finishOrder.forEach(item => {
         const row = document.createElement('div');
-        row.className = 'flex items-center justify-between px-4 py-2.5 rounded-xl bg-emerald-950/80 border border-emerald-400/40';
-        row.innerHTML = `
-          <span class="font-bold text-sm text-white">#${item.rank} ${item.name}</span>
-          <span class="text-xs font-black text-amber-300 uppercase">Winner</span>
-        `;
+        row.className = 'flex items-center justify-between px-3.5 py-2 rounded-xl bg-emerald-950/80 border border-emerald-400/30';
+        row.innerHTML = `<span class="font-bold text-xs text-white">#${item.rank} ${item.name}</span><span class="text-[10px] font-black text-amber-300 uppercase">Winner</span>`;
         list.appendChild(row);
       });
 
       if (state.loser) {
         const row = document.createElement('div');
-        row.className = 'flex items-center justify-between px-4 py-2.5 rounded-xl bg-red-950/70 border border-red-500/40';
-        row.innerHTML = `
-          <span class="font-bold text-sm text-red-200">${state.loser.name}</span>
-          <span class="text-xs font-black text-red-400 uppercase">Loser</span>
-        `;
+        row.className = 'flex items-center justify-between px-3.5 py-2 rounded-xl bg-red-950/70 border border-red-500/30';
+        row.innerHTML = `<span class="font-bold text-xs text-red-200">${state.loser.name}</span><span class="text-[10px] font-black text-red-400 uppercase">Loser</span>`;
         list.appendChild(row);
       }
 
@@ -1847,76 +2132,109 @@
     }
 
     /* ============================================================
-       7. DECLARE YOUR CLAIM MODAL (RANK PICKER)
+       7. DECLARE CLAIM BOTTOM SHEET (WITH LIVE MINI CARD PREVIEWS)
     ============================================================ */
-    function openRankPicker() {
+    function openDeclareSheet() {
       playSound('tap');
       pendingDeclaredRank = null;
-      const count = selectedCardIds.length;
-      document.getElementById('rank-picker-subtitle').textContent =
-        `You selected ${count} card${count > 1 ? 's' : ''}. What rank do you want to call them?`;
+      renderDeclareSheetContents();
+      document.getElementById('sheet-declare-backdrop').classList.remove('hidden');
+    }
 
-      document.getElementById('claim-preview-text').textContent = 'Tap any rank above';
-      document.getElementById('claim-honesty-badge').classList.add('hidden');
-      document.getElementById('btn-confirm-declare').disabled = true;
+    function renderDeclareSheetContents() {
+      const selectedCards = selectedCardIds
+        .map(id => myHand.find(c => c.id === id))
+        .filter(Boolean);
 
+      const minReq = (currentPublicState && currentPublicState.isFinalTwo && myHand.length === 1) ? 1 : 2;
+      if (selectedCards.length < minReq) {
+        closeDeclareSheet();
+        return;
+      }
+
+      // 1. Render Mini Visual Card Previews
+      const miniBox = document.getElementById('declare-mini-cards');
+      miniBox.innerHTML = '';
+      selectedCards.forEach(c => {
+        const chip = document.createElement('div');
+        const col = c.color === 'red' ? 'card-red' : 'card-black';
+        chip.className = `mini-card ${col}`;
+        chip.innerHTML = `
+          <span>${c.rank}${c.suit}</span>
+          <button class="mini-card-remove" title="Remove card">×</button>
+        `;
+        chip.querySelector('.mini-card-remove').onclick = (e) => {
+          e.stopPropagation();
+          playSound('tap');
+          selectedCardIds = selectedCardIds.filter(id => id !== c.id);
+          renderMyHand();
+          if (currentPublicState) {
+            const ap = currentPublicState.players[currentPublicState.activeTurnIndex];
+            renderActionBar(currentPublicState, ap && ap.id === myId && currentPublicState.phase === 'PLAYING');
+          }
+          renderDeclareSheetContents();
+        };
+        miniBox.appendChild(chip);
+      });
+
+      // 2. Render 13-Rank Compact Grid (with green dot for Truth rank)
       const grid = document.getElementById('rank-grid');
       grid.innerHTML = '';
       RANKS.forEach(r => {
+        const allMatch = selectedCards.every(c => c.rank === r);
+        const isSel = pendingDeclaredRank === r;
         const btn = document.createElement('button');
-        btn.dataset.rank = r;
-        btn.className = 'rank-opt-btn py-2.5 px-1 rounded-xl bg-slate-900 border border-white/15 text-white font-black text-base flex flex-col items-center justify-center transition active:scale-95';
+        btn.className = isSel
+          ? 'relative py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-sm shadow-lg transition'
+          : 'relative py-2.5 rounded-xl bg-slate-900 border border-white/10 text-white font-bold text-sm active:scale-95 transition';
         btn.innerHTML = `
-          <span class="leading-none">${r}</span>
-          <span class="text-[9px] font-semibold text-slate-400 uppercase mt-0.5">${RANK_SHORT[r]}</span>
+          ${r}
+          ${allMatch ? `<span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${isSel ? 'bg-slate-950' : 'bg-emerald-400'}"></span>` : ''}
         `;
-        btn.onclick = () => selectDeclaredRank(r);
+        btn.onclick = () => {
+          playSound('tap');
+          pendingDeclaredRank = r;
+          renderDeclareSheetContents();
+        };
         grid.appendChild(btn);
       });
 
-      document.getElementById('modal-rank-picker').classList.remove('hidden');
-    }
-
-    function selectDeclaredRank(rank) {
-      playSound('tap');
-      pendingDeclaredRank = rank;
-
-      document.querySelectorAll('.rank-opt-btn').forEach(btn => {
-        const isSel = btn.dataset.rank === rank;
-        btn.className = isSel
-          ? 'rank-opt-btn py-2.5 px-1 rounded-xl bg-amber-400 border-2 border-amber-200 text-slate-950 font-black text-base flex flex-col items-center justify-center shadow-lg scale-105 transition'
-          : 'rank-opt-btn py-2.5 px-1 rounded-xl bg-slate-900 border border-white/15 text-white font-black text-base flex flex-col items-center justify-center transition active:scale-95';
-        const sub = btn.querySelector('span:last-child');
-        if (sub) sub.className = isSel ? 'text-[9px] font-black text-slate-900 uppercase mt-0.5' : 'text-[9px] font-semibold text-slate-400 uppercase mt-0.5';
-      });
-
-      const count = selectedCardIds.length;
-      document.getElementById('claim-preview-text').textContent = `Claiming: ${count} ${RANK_NAMES[rank]} (${rank})`;
-
-      // Fun private truth/bluff indicator for the player
-      const selectedCards = myHand.filter(c => selectedCardIds.includes(c.id));
-      const isTruth = selectedCards.every(c => c.rank === rank);
-      const badge = document.getElementById('claim-honesty-badge');
-      badge.classList.remove('hidden');
-      if (isTruth) {
-        badge.textContent = '✅ TRUTH';
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+      // 3. Live 1-Line Summary Pill
+      const previewEl = document.getElementById('claim-preview-text');
+      const badgeEl = document.getElementById('claim-honesty-badge');
+      if (!pendingDeclaredRank) {
+        previewEl.textContent = `Pick a rank for ${selectedCards.length} cards`;
+        badgeEl.classList.add('hidden');
       } else {
-        badge.textContent = '🎭 BLUFF!';
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/50';
+        previewEl.textContent = `Claiming: ${selectedCards.length} × ${RANK_NAMES[pendingDeclaredRank]}`;
+        const isTruth = selectedCards.every(c => c.rank === pendingDeclaredRank);
+        badgeEl.classList.remove('hidden');
+        if (isTruth) {
+          badgeEl.textContent = '✅ TRUTH';
+          badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
+        } else {
+          badgeEl.textContent = '🎭 BLUFF';
+          badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-400/40';
+        }
       }
-
-      document.getElementById('btn-confirm-declare').disabled = false;
     }
 
-    function closeRankPicker() {
-      document.getElementById('modal-rank-picker').classList.add('hidden');
+    function closeDeclareSheet() {
+      document.getElementById('sheet-declare-backdrop').classList.add('hidden');
     }
+
+    document.getElementById('sheet-declare-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'sheet-declare-backdrop') closeDeclareSheet();
+    });
 
     document.getElementById('btn-confirm-declare').onclick = () => {
-      if (!pendingDeclaredRank || selectedCardIds.length === 0) return;
+      if (!pendingDeclaredRank) {
+        playSound('error');
+        showToast('Pick a rank (A–K) first!', 'error');
+        return;
+      }
       playSound('throw');
-      closeRankPicker();
+      closeDeclareSheet();
       sendToHost({
         type: 'PLAY_NEW',
         playerId: myId,
@@ -1929,23 +2247,98 @@
 
     function openRulesModal() { document.getElementById('modal-rules').classList.remove('hidden'); }
     function closeRulesModal() { document.getElementById('modal-rules').classList.add('hidden'); }
+    function closeMenuModal() { document.getElementById('modal-menu').classList.add('hidden'); }
 
     /* ============================================================
-       8. EVENT LISTENERS & INITIALIZATION
+       8. SESSION RESTORE, EVENTS & BOOT
     ============================================================ */
-    function leaveRoomToHome() {
+    function leaveRoomToHome(wipeSaved = true) {
       clearTimeout(botTimer);
       clearTimeout(revealTimer);
+      stopHostTimerWatchdog();
+      stopClientTimerLoop();
       if (mqttClient) try { mqttClient.end(true); } catch (e) {}
       hostState = null;
       currentPublicState = null;
       selectedCardIds = [];
+      if (wipeSaved) clearSession();
       document.getElementById('modal-gameover').classList.add('hidden');
-      document.getElementById('modal-reveal').classList.add('hidden');
+      closeDeclareSheet();
       switchView('view-home');
+      refreshRejoinBanner();
     }
 
-    // Home deck buttons
+    function refreshRejoinBanner() {
+      const sess = loadSavedSession();
+      const banner = document.getElementById('rejoin-banner');
+      if (sess && sess.roomCode && sess.playerName) {
+        document.getElementById('rejoin-banner-info').textContent =
+          `Room ${sess.roomCode} · ${sess.playerName} (${sess.isHost ? 'Host' : 'Player'})`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function performRejoin(sess) {
+      if (!sess) return;
+      myName = sess.playerName;
+      myId = sess.playerId || ('P_' + uid(6));
+      currentRoom = sess.roomCode;
+      isHost = Boolean(sess.isHost);
+
+      if (isHost) {
+        const savedHost = loadSavedHostState();
+        if (savedHost && savedHost.roomCode === currentRoom && savedHost.phase !== 'GAMEOVER') {
+          hostState = savedHost;
+          const hostP = hostState.players.find(p => p.isHost);
+          if (hostP) hostP.id = myId;
+          if (hostState.phase === 'PLAYING') {
+            if (!hostState.turnEndsAt || hostState.turnEndsAt < Date.now() + 8000) {
+              hostState.turnEndsAt = Date.now() + Math.min(hostState.turnDurationSec * 1000, 15000);
+            }
+            startHostTimerWatchdog();
+          }
+          connectMQTT(currentRoom, () => {
+            showToast(`Restored Room ${currentRoom}!`, 'success');
+            broadcastFromHost();
+            scheduleBotIfNeeded();
+          });
+          broadcastFromHost();
+          return;
+        }
+        clearSession();
+        refreshRejoinBanner();
+        showToast('Saved host session expired.', 'error');
+        return;
+      }
+
+      switchView('view-lobby');
+      document.getElementById('lobby-room-code').textContent = currentRoom;
+      connectMQTT(currentRoom, () => {
+        sendToHost({ type: 'JOIN', playerId: myId, name: myName });
+        showToast(`Rejoining ${currentRoom} as ${myName}...`, 'info');
+      });
+    }
+
+    // Home Segmented Tabs
+    document.getElementById('tab-create').onclick = () => {
+      playSound('tap');
+      document.getElementById('tab-create').className = 'py-2 rounded-lg text-xs font-extrabold transition bg-amber-400 text-slate-950 shadow';
+      document.getElementById('tab-join').className = 'py-2 rounded-lg text-xs font-extrabold transition text-slate-400';
+      document.getElementById('panel-create').classList.remove('hidden');
+      document.getElementById('panel-join').classList.add('hidden');
+    };
+
+    document.getElementById('tab-join').onclick = () => {
+      playSound('tap');
+      document.getElementById('tab-join').className = 'py-2 rounded-lg text-xs font-extrabold transition bg-amber-400 text-slate-950 shadow';
+      document.getElementById('tab-create').className = 'py-2 rounded-lg text-xs font-extrabold transition text-slate-400';
+      document.getElementById('panel-join').classList.remove('hidden');
+      document.getElementById('panel-create').classList.add('hidden');
+    };
+
+    // Home Deck & Timer Pills
     document.querySelectorAll('.home-deck-btn').forEach(btn => {
       btn.onclick = () => {
         playSound('tap');
@@ -1953,127 +2346,11 @@
         document.querySelectorAll('.home-deck-btn').forEach(b => {
           const active = Number(b.dataset.homeDecks) === homeSelectedDecks;
           b.className = active
-            ? 'home-deck-btn py-2.5 rounded-xl font-bold text-xs border transition bg-amber-400 text-slate-950 border-amber-300 shadow'
-            : 'home-deck-btn py-2.5 rounded-xl font-bold text-xs border transition bg-slate-900/90 text-slate-300 border-white/10';
+            ? 'home-deck-btn py-2 rounded-xl font-bold text-xs border transition bg-amber-400/20 text-amber-300 border-amber-400'
+            : 'home-deck-btn py-2 rounded-xl font-bold text-xs border transition bg-slate-900/80 text-slate-400 border-white/10';
         });
       };
     });
 
-    document.getElementById('btn-create-room').onclick = () => {
-      const name = document.getElementById('input-name').value.trim();
-      if (!name) { playSound('error'); return showToast('Enter your name first!', 'error'); }
-      playSound('tap');
-      myName = name;
-      isHost = true;
-      currentRoom = uid(5);
-      switchView('view-lobby');
-      initHostRoom(currentRoom, homeSelectedDecks);
-      connectMQTT(currentRoom, () => showToast(`Room ${currentRoom} is live!`, 'success'));
-    };
-
-    document.getElementById('btn-join-room').onclick = () => {
-      const name = document.getElementById('input-name').value.trim();
-      const code = document.getElementById('input-room-code').value.trim().toUpperCase();
-      if (!name) { playSound('error'); return showToast('Enter your name first!', 'error'); }
-      if (code.length < 4) { playSound('error'); return showToast('Enter a valid 5-character code!', 'error'); }
-      playSound('tap');
-      myName = name;
-      isHost = false;
-      currentRoom = code;
-      switchView('view-lobby');
-      document.getElementById('lobby-room-code').textContent = code;
-      connectMQTT(currentRoom, () => {
-        sendToHost({ type: 'JOIN', playerId: myId, name: myName });
-        showToast(`Joining room ${code}...`, 'info');
-      });
-    };
-
-    // Lobby controls
-    document.getElementById('btn-copy-code').onclick = () => copyTextToClipboard(currentRoom);
-    document.getElementById('game-room-badge').onclick = () => copyTextToClipboard(currentRoom);
-
-    document.getElementById('btn-whatsapp-share').onclick = () => {
-      const baseUrl = window.location.origin + window.location.pathname;
-      const inviteUrl = `${baseUrl}?room=${currentRoom}`;
-      const text = `Join my BLUFF Card Game table! ♠️🃏\nRoom Code: *${currentRoom}*\nPlay here: ${inviteUrl}`;
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
-    };
-
-    document.querySelectorAll('.deck-btn').forEach(btn => {
-      btn.onclick = () => {
-        if (!isHost || !hostState) return;
-        playSound('tap');
-        hostState.deckCount = Number(btn.dataset.decks);
-        broadcastFromHost();
-      };
-    });
-
-    document.getElementById('btn-add-bot').onclick = () => {
-      if (!isHost || !hostState) return;
-      playSound('tap');
-      const botNames = ['Bot Bilal', 'Bot Usman', 'Bot Sara', 'Bot Hamza', 'Bot Ayesha', 'Bot Saad', 'Bot Tariq', 'Bot Hina'];
-      const used = new Set(hostState.players.map(p => p.name));
-      const name = botNames.find(n => !used.has(n)) || `Bot ${hostState.players.length + 1}`;
-      hostState.players.push({
-        id: 'BOT_' + uid(5),
-        name,
-        isHost: false,
-        isBot: true,
-        hand: [],
-        finishedRank: null,
-        speech: null
-      });
-      broadcastFromHost();
-    };
-
-    document.getElementById('btn-start-game').onclick = () => {
-      playSound('tap');
-      startNewGame();
-    };
-
-    document.getElementById('btn-leave-lobby').onclick = leaveRoomToHome;
-    document.getElementById('btn-play-again').onclick = () => { playSound('tap'); startNewGame(); };
-    document.getElementById('btn-back-home').onclick = leaveRoomToHome;
-
-    // Sound Toggle
-    document.getElementById('btn-sound-toggle').onclick = () => {
-      soundMuted = !soundMuted;
-      document.getElementById('btn-sound-toggle').textContent = soundMuted ? '🔇' : '🔊';
-      if (!soundMuted) playSound('tap');
-    };
-
-    // Hand Sorting & Clear
-    document.getElementById('btn-sort-rank').onclick = () => {
-      playSound('tap');
-      myHand.sort((a, b) => RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank));
-      renderMyHand();
-    };
-
-    document.getElementById('btn-sort-suit').onclick = () => {
-      playSound('tap');
-      const order = ['♠', '♥', '♣', '♦'];
-      myHand.sort((a, b) => (order.indexOf(a.suit) - order.indexOf(b.suit)) || (RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank)));
-      renderMyHand();
-    };
-
-    document.getElementById('btn-clear-sel').onclick = () => {
-      playSound('tap');
-      selectedCardIds = [];
-      renderMyHand();
-      if (currentPublicState) {
-        const ap = currentPublicState.players[currentPublicState.activeTurnIndex];
-        renderActionBar(currentPublicState, ap && ap.id === myId && currentPublicState.phase === 'PLAYING');
-      }
-    };
-
-    // Auto-fill Room Code from WhatsApp Invite URL (?room=XXXXX)
-    (function checkUrlRoom() {
-      const params = new URLSearchParams(window.location.search);
-      const roomParam = params.get('room');
-      if (roomParam) {
-        document.getElementById('input-room-code').value = roomParam.toUpperCase().slice(0, 5);
-      }
-    })();
-  </script>
-</body>
-</html>
+    document.querySelectorAll('.home-timer-btn').forEach(btn => {
+    
