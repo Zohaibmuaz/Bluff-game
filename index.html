@@ -7,7 +7,7 @@
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- MQTT.js loaded asynchronously so UI & Bots never block -->
+  <!-- MQTT.js loaded asynchronously so UI & Solo/Bots never block -->
   <script async src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <!-- Inter Font -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -17,8 +17,6 @@
       --felt-top: #083326;
       --felt-mid: #052119;
       --felt-deep: #02110d;
-      --gold: #f59e0b;
-      --gold-light: #fde047;
     }
 
     * {
@@ -27,12 +25,17 @@
       user-select: none;
     }
 
+    /* Strict mobile viewport app shell */
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
+      height: 100svh;
       height: 100dvh;
+      max-height: 100dvh;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: radial-gradient(ellipse at 50% 25%, var(--felt-top) 0%, var(--felt-mid) 55%, var(--felt-deep) 100%);
       color: #f8fafc;
@@ -52,14 +55,14 @@
     }
 
     .glass-panel {
-      background: rgba(8, 16, 20, 0.78);
+      background: rgba(8, 16, 20, 0.8);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     .glass-pill {
-      background: rgba(8, 16, 20, 0.82);
+      background: rgba(8, 16, 20, 0.84);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border: 1px solid rgba(255, 255, 255, 0.12);
@@ -68,18 +71,18 @@
     /* Crisp CSS Playing Cards */
     .playing-card {
       position: relative;
-      width: 64px;
-      height: 94px;
+      width: 62px;
+      height: 90px;
       background: linear-gradient(170deg, #ffffff 0%, #f1f5f9 100%);
       border-radius: 10px;
       box-shadow: -2px 4px 10px rgba(0, 0, 0, 0.48), inset 0 0 0 1px rgba(15, 23, 42, 0.12);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 5px 6px;
+      padding: 4px 5px;
       flex-shrink: 0;
       cursor: pointer;
-      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, border-color 0.16s ease;
+      transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s ease, border-color 0.15s ease;
       margin-left: var(--card-overlap, -20px);
       border: 2px solid transparent;
     }
@@ -89,9 +92,9 @@
     }
 
     .playing-card.selected {
-      transform: translateY(-18px) scale(1.04);
+      transform: translateY(-16px) scale(1.04);
       border-color: #fbbf24;
-      box-shadow: 0 10px 20px rgba(251, 191, 36, 0.4), 0 6px 14px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 10px 20px rgba(251, 191, 36, 0.42), 0 6px 14px rgba(0, 0, 0, 0.65);
       z-index: 40 !important;
     }
 
@@ -121,7 +124,7 @@
     .mini-card {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
       padding: 4px 8px;
       border-radius: 8px;
       background: #ffffff;
@@ -149,9 +152,9 @@
 
     /* Card Back for Center Pile */
     .card-back {
-      width: 54px;
-      height: 78px;
-      border-radius: 9px;
+      width: 50px;
+      height: 72px;
+      border-radius: 8px;
       background: linear-gradient(145deg, #991b1b 0%, #450a0a 100%);
       border: 2px solid #f8fafc;
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
@@ -163,7 +166,7 @@
       content: "";
       position: absolute;
       inset: 4px;
-      border-radius: 5px;
+      border-radius: 4px;
       border: 1px solid rgba(251, 191, 36, 0.55);
       background-image: repeating-linear-gradient(45deg, rgba(251, 191, 36, 0.14) 0px, rgba(251, 191, 36, 0.14) 2px, transparent 2px, transparent 7px);
     }
@@ -175,17 +178,33 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 18px;
+      font-size: 16px;
       color: rgba(253, 224, 71, 0.85);
     }
 
     /* Inline Reveal Cards */
     .reveal-card {
-      width: 56px;
-      height: 82px;
+      width: 52px;
+      height: 76px;
       margin-left: 0 !important;
       padding: 4px 5px;
-      animation: cardFlipPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: cardFlipPop 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .reveal-hidden-card {
+      width: 52px;
+      height: 76px;
+      border-radius: 9px;
+      background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid rgba(251, 191, 36, 0.45);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 900;
+      color: rgba(251, 191, 36, 0.85);
+      animation: cardFlipPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .reveal-truth {
@@ -243,7 +262,7 @@
       animation: turnGlow 1.5s infinite;
     }
 
-    /* Buttons */
+    /* High-contrast thumb-friendly buttons */
     .btn-gold {
       background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
       color: #0f172a;
@@ -254,21 +273,21 @@
     .btn-emerald {
       background: linear-gradient(180deg, #34d399 0%, #059669 100%);
       color: #022c22;
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
     .btn-emerald:active { transform: scale(0.97); }
 
     .btn-danger {
       background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.25);
     }
     .btn-danger:active { transform: scale(0.97); }
 
     .btn-neutral {
-      background: rgba(30, 41, 59, 0.92);
+      background: rgba(30, 41, 59, 0.94);
       color: #f8fafc;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.16);
     }
     .btn-neutral:active { transform: scale(0.97); }
 
@@ -276,7 +295,7 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="felt-bg flex flex-col">
+<body class="felt-bg">
 
   <!-- TOAST STACK (always pointer-events-none) -->
   <div id="toast-container" class="fixed top-3 left-1/2 -translate-x-1/2 z-[90] flex flex-col gap-1.5 w-[90%] max-w-xs pointer-events-none"></div>
@@ -382,14 +401,14 @@
   <!-- ========================================================= -->
   <!-- VIEW 2: LOBBY SCREEN                                      -->
   <!-- ========================================================= -->
-  <div id="view-lobby" class="hidden flex-1 flex flex-col p-3.5 max-w-md w-full mx-auto h-[100dvh] overflow-hidden">
+  <div id="view-lobby" class="hidden flex-1 flex flex-col p-3.5 max-w-md w-full mx-auto overflow-hidden">
     <div class="flex items-center justify-between mb-3 shrink-0">
       <button id="btn-leave-lobby" type="button" class="px-3 py-1.5 rounded-full glass-pill text-xs font-bold text-slate-200 active:scale-95">
         ← Leave
       </button>
       <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-pill">
         <span class="conn-dot w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-        <span class="conn-text text-[11px] font-semibold text-slate-300">Offline / Solo</span>
+        <span class="conn-text text-[11px] font-semibold text-slate-300">Solo / Local</span>
       </div>
     </div>
 
@@ -453,12 +472,12 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- VIEW 3: GAME TABLE (STRICT 100DVH, 4 COMPACT ZONES)       -->
+  <!-- VIEW 3: GAME TABLE (ACTION BAR ABOVE HAND — NEVER CLIPPED)-->
   <!-- ========================================================= -->
-  <div id="view-game" class="hidden flex-1 flex flex-col h-[100dvh] overflow-hidden">
+  <div id="view-game" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
 
-    <!-- ZONE 1: SLIM TOP BAR (44px) -->
-    <header class="h-11 px-3 flex items-center justify-between bg-slate-950/80 border-b border-white/10 shrink-0">
+    <!-- ZONE 1: SLIM TOP BAR (42px) -->
+    <header class="h-[42px] px-3 flex items-center justify-between bg-slate-950/85 border-b border-white/10 shrink-0">
       <div class="flex items-center gap-1.5">
         <button id="game-room-badge" type="button" class="px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-amber-300 font-extrabold text-[11px] tracking-wider active:scale-95">
           -----
@@ -485,22 +504,22 @@
     </header>
 
     <!-- ZONE 2: OPPONENT STRIP -->
-    <div id="game-players-bar" class="h-[78px] px-3 pt-5 pb-1.5 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0"></div>
+    <div id="game-players-bar" class="h-[72px] px-3 pt-4 pb-1 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0"></div>
 
-    <!-- ZONE 3: CENTER TABLE ARENA -->
-    <main class="flex-1 flex flex-col items-center justify-center px-4 relative min-h-0">
+    <!-- ZONE 3: CENTER TABLE ARENA (ONLY flex: 1 1 auto; min-height: 0) -->
+    <main class="flex-1 min-h-0 overflow-hidden flex flex-col items-center justify-center px-3 py-1 relative">
 
       <!-- Standard Play Arena -->
       <div id="center-play-view" class="w-full max-w-xs flex flex-col items-center text-center">
-        <div class="px-4 py-1.5 rounded-full glass-pill border-amber-400/35 mb-3">
-          <span id="claim-rank-label" class="text-xs sm:text-sm font-black tracking-wide text-amber-300 uppercase">
+        <div class="px-3.5 py-1 rounded-full glass-pill border-amber-400/35 mb-2">
+          <span id="claim-rank-label" class="text-xs font-black tracking-wide text-amber-300 uppercase">
             NEW ROUND — LEAD 2+ CARDS
           </span>
         </div>
 
-        <div class="relative w-16 h-[80px] flex items-center justify-center mb-2.5">
-          <div id="pile-stack-visual" class="relative w-[54px] h-[78px]"></div>
-          <div id="pile-count-badge" class="absolute -top-2 -right-3.5 min-w-[26px] h-[26px] px-1.5 rounded-full bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center shadow-lg border-2 border-slate-950">
+        <div class="relative w-14 h-[74px] flex items-center justify-center mb-1.5">
+          <div id="pile-stack-visual" class="relative w-[50px] h-[72px]"></div>
+          <div id="pile-count-badge" class="absolute -top-2 -right-3 min-w-[24px] h-[24px] px-1.5 rounded-full bg-amber-400 text-slate-950 font-black text-[11px] flex items-center justify-center shadow-lg border-2 border-slate-950">
             0
           </div>
         </div>
@@ -508,31 +527,37 @@
         <div id="claim-last-play" class="text-xs text-emerald-100/90 font-semibold max-w-[280px] truncate">
           Waiting for first move...
         </div>
-
-        <div id="turn-status-pill" class="mt-2 px-3 py-0.5 rounded-full text-[11px] font-bold">
-          Waiting...
-        </div>
       </div>
 
-      <!-- Inline Bluff Reveal Area -->
-      <div id="center-reveal-view" class="hidden w-full max-w-sm glass-panel rounded-3xl p-4 text-center border-amber-400/45 shadow-2xl">
-        <div id="reveal-badge" class="inline-block px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest mb-1">
-          BLUFF CAUGHT!
+      <!-- Inline Private Bluff Reveal Area -->
+      <div id="center-reveal-view" class="hidden w-full max-w-sm glass-panel rounded-2xl p-3 text-center border-amber-400/45 shadow-2xl">
+        <div id="reveal-privacy-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold mb-1 bg-slate-800/90 text-slate-300 border border-white/10">
+          👁️ PRIVATE VIEW
         </div>
-        <div id="reveal-title" class="text-base font-black text-white leading-tight">Player was BLUFFING!</div>
-        <div id="reveal-subtitle" class="text-[11px] text-slate-400 mb-3">Claimed: Aces</div>
+        <div>
+          <div id="reveal-badge" class="inline-block px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest mb-1">
+            BLUFF CAUGHT!
+          </div>
+        </div>
+        <div id="reveal-title" class="text-sm font-black text-white leading-tight">Player was BLUFFING!</div>
+        <div id="reveal-subtitle" class="text-[11px] text-slate-400 mb-2">Claimed: Aces</div>
 
-        <div id="reveal-cards-container" class="flex flex-wrap items-center justify-center gap-2 mb-3 min-h-[84px]"></div>
+        <div id="reveal-cards-container" class="flex flex-wrap items-center justify-center gap-1.5 mb-2 min-h-[78px]"></div>
 
-        <div id="reveal-outcome" class="text-xs font-bold text-amber-300 leading-snug">Outcome</div>
+        <div id="reveal-outcome" class="text-[11px] font-bold text-amber-300 leading-snug">Outcome</div>
       </div>
 
     </main>
 
-    <!-- ZONE 4: BOTTOM DOCK (HAND & ALWAYS-ACTIVE ACTIONS) -->
-    <section class="bg-slate-950/90 backdrop-blur-md border-t border-white/10 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] px-3 shrink-0">
+    <!-- ZONE 4: GUARANTEED VISIBLE ACTION BUTTONS BAR (ABOVE CARD HAND) -->
+    <div id="action-bar-wrapper" class="shrink-0 relative z-30 px-3 py-2 bg-slate-950/92 border-t border-white/10">
+      <div id="action-bar" class="grid gap-2 min-h-[44px]"></div>
+    </div>
+
+    <!-- ZONE 5: BOTTOM CARD HAND DOCK (WITH SAFE-AREA PADDING) -->
+    <section class="shrink-0 bg-slate-950/95 border-t border-white/5 pt-1.5 px-3" style="padding-bottom: max(12px, env(safe-area-inset-bottom));">
       <!-- Hand Controls -->
-      <div class="flex items-center justify-between gap-2 mb-1">
+      <div class="flex items-center justify-between gap-2 mb-0.5">
         <div class="flex items-center gap-1.5">
           <button id="btn-sort-toggle" type="button" class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-bold text-slate-200 active:scale-95">
             Sort: Rank
@@ -553,10 +578,7 @@
       </div>
 
       <!-- Horizontal Fanned Hand -->
-      <div id="player-hand-container" class="flex items-end overflow-x-auto no-scrollbar pt-6 pb-2 px-1.5 min-h-[120px]"></div>
-
-      <!-- Always-Active Action Bar -->
-      <div id="action-bar" class="grid gap-2 mt-1"></div>
+      <div id="player-hand-container" class="flex items-end overflow-x-auto no-scrollbar pt-5 pb-1 px-1 min-h-[112px]"></div>
     </section>
   </div>
 
@@ -564,7 +586,7 @@
   <!-- BOTTOM SHEET: DECLARE CLAIM (WITH MINI CARD PREVIEWS)     -->
   <!-- ========================================================= -->
   <div id="sheet-declare-backdrop" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end justify-center">
-    <div id="sheet-declare" class="sheet-animate w-full max-w-md bg-slate-950 border-t border-amber-400/40 rounded-t-3xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl">
+    <div id="sheet-declare" class="sheet-animate w-full max-w-md bg-slate-950 border-t border-amber-400/40 rounded-t-3xl px-4 pt-3 shadow-2xl" style="padding-bottom: max(16px, env(safe-area-inset-bottom));">
       <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-3"></div>
 
       <div class="flex items-center justify-between mb-2">
@@ -658,16 +680,17 @@
         <p><strong class="text-white">2. Lead (Min 2 Cards):</strong> Random player leads first. Leading a new round requires at least <strong>2 cards</strong> (unless you only have 1 card left).</p>
         <p><strong class="text-white">3. No Upper Limit:</strong> Add 1 or as many cards as you want in an active round — no deck-count cap.</p>
         <p><strong class="text-white">4. Immediate Check Only:</strong> One-way clockwise turns. Only the active turn player can Check Bluff on the immediately preceding throw.</p>
-        <p><strong class="text-white">5. Check Outcome:</strong> Caught bluffing → Bluffer takes the ENTIRE pile (even if at 0 cards), Checker leads next. Truthful → Checker takes the ENTIRE pile, Truthful player leads next.</p>
-        <p><strong class="text-white">6. All-Skip Rule:</strong> If all other active players skip, the center pile is discarded and the last thrower leads a new round.</p>
-        <p><strong class="text-white">7. Play Until 1 Left:</strong> A bluff check never ends the game while players hold cards. Players finish (#1, #2, #3...) only when they empty their hand and survive verification. The match ends only when 1 player remains.</p>
+        <p><strong class="text-white">5. Private Bluff Reveal:</strong> Only the player who checks sees the previous player's last-thrown cards face-up. Everyone else sees hidden `?` cards and the verdict.</p>
+        <p><strong class="text-white">6. Check Outcome:</strong> Caught bluffing → Bluffer takes the ENTIRE pile (even if at 0 cards), Checker leads next. Truthful → Checker takes the ENTIRE pile, Truthful player leads next.</p>
+        <p><strong class="text-white">7. All-Skip Rule:</strong> If all other active players skip, the center pile is discarded and the last thrower leads a new round.</p>
+        <p><strong class="text-white">8. Play Until 1 Left:</strong> A bluff check never ends the game while players hold cards. Players finish (#1, #2, #3...) only when they empty their hand and survive verification. The match ends only when 1 player remains.</p>
       </div>
       <button id="btn-close-rules-ok" type="button" class="mt-4 w-full py-2.5 rounded-xl btn-gold font-black text-xs uppercase">Got It</button>
     </div>
   </div>
 
   <!-- ========================================================= -->
-  <!-- ROCK-SOLID JAVASCRIPT ENGINE                              -->
+  <!-- COMPLETE JAVASCRIPT ENGINE                                -->
   <!-- ========================================================= -->
   <script>
   document.addEventListener('DOMContentLoaded', () => {
@@ -693,9 +716,9 @@
       'wss://broker.emqx.io:8084/mqtt',
       'wss://broker.hivemq.com:8884/mqtt'
     ];
-    const TOPIC_PREFIX = 'bluff-rocksolid-v5';
-    const LS_SESSION_KEY = 'bluff_session_v5';
-    const LS_HOST_STATE_KEY = 'bluff_host_state_v5';
+    const TOPIC_PREFIX = 'bluff-mobile-v6';
+    const LS_SESSION_KEY = 'bluff_session_v6';
+    const LS_HOST_STATE_KEY = 'bluff_host_state_v6';
 
     let soundMuted = false;
     let audioCtx = null;
@@ -856,7 +879,7 @@
     let currentRoom = '';
     let homeSelectedDecks = 1;
     let homeSelectedTimer = 60;
-    let sortMode = 'rank'; // 'rank' | 'suit'
+    let sortMode = 'rank';
 
     let mqttClient = null;
     let brokerIndex = 0;
@@ -941,7 +964,7 @@
         dot.className = 'conn-dot w-2 h-2 rounded-full ' + (
           status === 'connected' ? 'bg-emerald-400' :
           status === 'offline' ? 'bg-slate-400' :
-          status === 'reconnecting' ? 'bg-amber-400 animate-pulse' : 'bg-amber-400 animate-pulse'
+          'bg-amber-400 animate-pulse'
         );
       });
       document.querySelectorAll('.conn-text').forEach(t => {
@@ -1089,7 +1112,17 @@
 
       hostState.players.forEach(p => {
         if (p.isBot) return;
-        const packet = { ...basePublic, myHand: p.hand };
+        // Private Bluff Reveal: strip revealed card faces for everyone except the checker
+        let sanitizedReveal = null;
+        if (hostState.revealData) {
+          const isChecker = p.id === hostState.revealData.checkerId;
+          sanitizedReveal = {
+            ...hostState.revealData,
+            cardCount: hostState.revealData.cards ? hostState.revealData.cards.length : 0,
+            cards: isChecker ? hostState.revealData.cards : []
+          };
+        }
+        const packet = { ...basePublic, revealData: sanitizedReveal, myHand: p.hand };
         if (p.id === myId) {
           applyClientState(packet);
         } else if (mqttClient && mqttClient.connected) {
@@ -1098,19 +1131,37 @@
       });
     }
 
+    function sendHostError(playerId, msg, rejectJoin = false) {
+      if (playerId === myId) {
+        playSound('error');
+        showToast(msg, 'error');
+      } else if (mqttClient && mqttClient.connected) {
+        mqttClient.publish(`${TOPIC_PREFIX}/${hostState.roomCode}/state/${playerId}`, JSON.stringify({ error: msg, rejectJoin }));
+      }
+    }
+
+    function publishEvent(evt) {
+      if (mqttClient && mqttClient.connected && hostState) {
+        mqttClient.publish(`${TOPIC_PREFIX}/${hostState.roomCode}/events`, JSON.stringify(evt));
+      }
+      if (evt.toast && (!evt.targetId || evt.targetId === myId)) {
+        showToast(evt.toast, evt.level || 'info');
+      }
+    }
+
     /* ============================================================
        4. HOST AUTHORITATIVE GAME ENGINE
     ============================================================ */
-    function initHostRoom(roomCode, deckCount, turnDurationSec) {
+    function initHostRoom(roomCode, hostName, deckCount, turnDurationSec) {
       hostState = {
         phase: 'LOBBY',
         roomCode,
-        deckCount,
+        deckCount: deckCount || 1,
         turnDurationSec: turnDurationSec || 60,
-        turnEndsAt: null,
+        turnEndsAt: 0,
         players: [{
           id: myId,
-          name: myName,
+          name: hostName,
           isHost: true,
           isBot: false,
           hand: [],
@@ -1122,88 +1173,27 @@
         discardedCount: 0,
         declaredRank: null,
         lastPlay: null,
-        skipsSinceLastPlay: 0,
+        skippedSinceLastPlay: [],
         revealData: null,
         finishOrder: [],
         loser: null,
         gameOverReason: '',
         ticker: 'Waiting for players...'
       };
-      saveSession();
       broadcastFromHost();
     }
 
-    function resetHostTurnTimer() {
-      if (!isHost || !hostState) return;
-      hostState.turnEndsAt = Date.now() + (hostState.turnDurationSec * 1000);
-      startHostTimerWatchdog();
-    }
-
-    function stopHostTimerWatchdog() {
-      if (hostTurnInterval) {
-        clearInterval(hostTurnInterval);
-        hostTurnInterval = null;
-      }
-    }
-
-    function startHostTimerWatchdog() {
-      stopHostTimerWatchdog();
-      if (!isHost) return;
-      hostTurnInterval = setInterval(() => {
-        if (!hostState || hostState.phase !== 'PLAYING' || !hostState.turnEndsAt) return;
-        if (Date.now() >= hostState.turnEndsAt) handleTurnTimeout();
-      }, 300);
-    }
-
-    function handleTurnTimeout() {
-      if (!hostState || hostState.phase !== 'PLAYING') return;
-      const currentPlayer = hostState.players[hostState.activeTurnIndex];
-      if (!currentPlayer) return;
-      hostState.turnEndsAt = null;
-
-      if (hostState.declaredRank === null) {
-        const countToThrow = Math.min(2, currentPlayer.hand.length);
-        if (countToThrow === 0) {
-          handleHostIncoming({ type: 'SKIP_LEAD', playerId: currentPlayer.id, isTimeout: true });
-          return;
-        }
-        const chosen = currentPlayer.hand.slice(0, countToThrow);
-        handleHostIncoming({
-          type: 'PLAY_NEW',
-          playerId: currentPlayer.id,
-          cardIds: chosen.map(c => c.id),
-          declaredRank: chosen[0].rank,
-          isTimeout: true
-        });
-        return;
-      }
-
-      handleHostIncoming({ type: 'SKIP', playerId: currentPlayer.id, isTimeout: true });
-    }
-
-    function setPlayerSpeech(playerId, text) {
-      if (!hostState) return;
-      hostState.players.forEach(p => {
-        if (p.id === playerId) p.speech = { text, ts: Date.now() };
-      });
-    }
-
-    function clearAllSpeech() {
-      if (!hostState) return;
-      hostState.players.forEach(p => { p.speech = null; });
-    }
-
-    function createShuffledDeck(deckCount) {
+    function buildAndShuffleDecks(deckCount) {
       const cards = [];
       let cId = 1;
       for (let d = 0; d < deckCount; d++) {
-        for (const suit of SUITS) {
-          for (const rank of RANKS) {
-            cards.push({ id: `c_${cId++}`, rank, suit: suit.sym, suitName: suit.name, color: suit.color });
+        for (const s of SUITS) {
+          for (const r of RANKS) {
+            cards.push({ id: `C${cId++}`, rank: r, suit: s.sym, color: s.color });
           }
         }
       }
-      // Fisher-Yates shuffle
+      // Fisher-Yates unbiased shuffle
       for (let i = cards.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [cards[i], cards[j]] = [cards[j], cards[i]];
@@ -1211,186 +1201,214 @@
       return cards;
     }
 
-    function getActivePlayers() {
+    function getUnfinishedPlayers() {
       return hostState.players.filter(p => p.finishedRank === null);
     }
 
-    function getNextActiveIndex(fromIndex) {
+    function getNextUnfinishedIndex(fromIdx) {
       const n = hostState.players.length;
       for (let step = 1; step <= n; step++) {
-        const idx = (fromIndex + step) % n;
+        const idx = (fromIdx + step) % n;
         if (hostState.players[idx].finishedRank === null) return idx;
       }
-      return fromIndex;
+      return fromIdx;
     }
 
-    function startNewGame() {
-      if (!isHost || !hostState) return;
-      if (hostState.players.length < 2) {
-        playSound('error');
-        showToast('Add at least 1 friend or AI Bot to start!', 'error');
+    function setPlayerSpeech(playerId, text) {
+      hostState.players.forEach(p => {
+        if (p.id === playerId) p.speech = { text, ts: Date.now() };
+      });
+    }
+
+    function startHostTurnTimer() {
+      stopHostTurnTimer();
+      if (!hostState || hostState.phase !== 'PLAYING') return;
+      hostState.turnEndsAt = Date.now() + (hostState.turnDurationSec * 1000);
+      hostTurnInterval = setInterval(() => {
+        if (!hostState || hostState.phase !== 'PLAYING') {
+          stopHostTurnTimer();
+          return;
+        }
+        if (Date.now() >= hostState.turnEndsAt) {
+          stopHostTurnTimer();
+          handleTurnTimeout();
+        }
+      }, 500);
+    }
+
+    function stopHostTurnTimer() {
+      if (hostTurnInterval) {
+        clearInterval(hostTurnInterval);
+        hostTurnInterval = null;
+      }
+    }
+
+    function handleTurnTimeout() {
+      if (!hostState || hostState.phase !== 'PLAYING') return;
+      const activeP = hostState.players[hostState.activeTurnIndex];
+      if (!activeP || activeP.finishedRank !== null) return;
+
+      if (!hostState.declaredRank) {
+        if (activeP.hand.length === 0) {
+          markPlayerFinished(activeP);
+          if (!checkGameOverAfterFinish()) {
+            hostState.activeTurnIndex = getNextUnfinishedIndex(hostState.activeTurnIndex);
+            startHostTurnTimer();
+            broadcastFromHost();
+            scheduleBotIfNeeded();
+          }
+          return;
+        }
+        const count = Math.min(2, activeP.hand.length);
+        const cardIds = activeP.hand.slice(0, count).map(c => c.id);
+        const rank = activeP.hand[0].rank;
+        publishEvent({ toast: `⏱ ${activeP.name} timed out — auto-played ${count} ${RANK_NAMES[rank]}`, level: 'info' });
+        handlePlayCards(activeP, cardIds, rank);
+      } else {
+        publishEvent({ toast: `⏱ ${activeP.name} timed out — auto-skipped`, level: 'info' });
+        handleSkip(activeP);
+      }
+    }
+
+    function startGameOnHost() {
+      if (!hostState || hostState.players.length < 2) {
+        sendHostError(myId, 'Need at least 2 players to start!');
         return;
       }
       clearTimeout(botTimer);
       clearTimeout(revealTimer);
+      stopHostTurnTimer();
 
-      const deck = createShuffledDeck(hostState.deckCount);
+      const deck = buildAndShuffleDecks(hostState.deckCount);
       hostState.players.forEach(p => {
         p.hand = [];
         p.finishedRank = null;
         p.speech = null;
       });
 
+      // Equal distribution
       let pIdx = 0;
-      while (deck.length > 0) {
-        hostState.players[pIdx].hand.push(deck.pop());
+      for (const card of deck) {
+        hostState.players[pIdx].hand.push(card);
         pIdx = (pIdx + 1) % hostState.players.length;
       }
 
+      // Random starting player
       hostState.activeTurnIndex = Math.floor(Math.random() * hostState.players.length);
       hostState.phase = 'PLAYING';
       hostState.pile = [];
       hostState.discardedCount = 0;
       hostState.declaredRank = null;
       hostState.lastPlay = null;
-      hostState.skipsSinceLastPlay = 0;
+      hostState.skippedSinceLastPlay = [];
       hostState.revealData = null;
       hostState.finishOrder = [];
       hostState.loser = null;
       hostState.gameOverReason = '';
-      hostState.ticker = `${hostState.players[hostState.activeTurnIndex].name} leads first (2+ cards)`;
 
-      resetHostTurnTimer();
+      const starter = hostState.players[hostState.activeTurnIndex];
+      hostState.ticker = `${starter.name} starts! Lead at least 2 cards.`;
+
+      startHostTurnTimer();
       broadcastFromHost();
       scheduleBotIfNeeded();
     }
 
-    /**
-     * Marks a player as finished ONLY when they have 0 cards AND survived verification.
-     * Ends the game ONLY when activePlayers.length <= 1.
-     */
     function markPlayerFinished(player) {
-      if (!player || player.finishedRank !== null) return false;
+      if (player.finishedRank !== null) return;
       const rankNum = hostState.finishOrder.length + 1;
       player.finishedRank = rankNum;
       hostState.finishOrder.push({ id: player.id, name: player.name, rank: rankNum });
-      hostState.ticker = `🏆 ${player.name} finished #${rankNum}!`;
+      publishEvent({ toast: `🎉 ${player.name} finished #${rankNum}!`, level: 'success' });
+    }
 
-      if (mqttClient && mqttClient.connected) {
-        mqttClient.publish(`${TOPIC_PREFIX}/${hostState.roomCode}/events`, JSON.stringify({
-          toast: `🏆 ${player.name} finished #${rankNum}!`,
-          level: 'success'
-        }));
-      } else {
-        showToast(`🏆 ${player.name} finished #${rankNum}!`, 'success');
-      }
-
-      const remaining = getActivePlayers();
+    function checkGameOverAfterFinish() {
+      const remaining = getUnfinishedPlayers();
       if (remaining.length <= 1) {
-        const finalLoser = remaining[0] || null;
-        const reason = finalLoser
-          ? `${player.name} emptied their hand! ${finalLoser.name} is the last player with cards.`
-          : `${player.name} won the match!`;
-        endGame(finalLoser, reason);
+        stopHostTurnTimer();
+        clearTimeout(botTimer);
+        hostState.phase = 'GAMEOVER';
+        hostState.turnEndsAt = 0;
+        if (remaining.length === 1) {
+          hostState.loser = { id: remaining[0].id, name: remaining[0].name, cardsLeft: remaining[0].hand.length };
+          hostState.gameOverReason = `${remaining[0].name} is the last player holding cards!`;
+        } else {
+          hostState.gameOverReason = 'All players finished!';
+        }
+        broadcastFromHost();
         return true;
       }
       return false;
     }
 
-    /**
-     * When the next player Adds or Skips, the previous thrower's play is verified safe.
-     * If that previous thrower has 0 cards left, they officially finish now!
-     */
-    function verifyPreviousZeroCardPlayer() {
-      if (!hostState.lastPlay) return false;
-      const lastP = hostState.players.find(p => p.id === hostState.lastPlay.playerId);
-      if (lastP && lastP.finishedRank === null && lastP.hand.length === 0) {
-        return markPlayerFinished(lastP);
-      }
-      return false;
-    }
-
-    function startFreshRound(leaderIndex, reasonMsg) {
-      hostState.pile = [];
-      hostState.declaredRank = null;
-      hostState.lastPlay = null;
-      hostState.skipsSinceLastPlay = 0;
-
-      let idx = leaderIndex;
-      if (hostState.players[idx].finishedRank !== null) {
-        idx = getNextActiveIndex(idx);
-      }
-      hostState.activeTurnIndex = idx;
-      hostState.ticker = reasonMsg || `${hostState.players[idx].name} leads a new round`;
-      resetHostTurnTimer();
-    }
-
-    function endGame(loserPlayer, reason) {
-      clearTimeout(botTimer);
-      clearTimeout(revealTimer);
-      stopHostTimerWatchdog();
-      hostState.phase = 'GAMEOVER';
-      hostState.turnEndsAt = null;
-      hostState.loser = loserPlayer
-        ? { id: loserPlayer.id, name: loserPlayer.name, cardCount: loserPlayer.hand ? loserPlayer.hand.length : 0 }
-        : null;
-      hostState.gameOverReason = reason;
-      hostState.revealData = null;
-      broadcastFromHost();
-    }
-
-    function remapPlayerIdInHostState(oldId, newId) {
-      if (oldId === newId) return;
-      if (hostState.lastPlay && hostState.lastPlay.playerId === oldId) hostState.lastPlay.playerId = newId;
-      if (hostState.revealData) {
-        if (hostState.revealData.checkerId === oldId) hostState.revealData.checkerId = newId;
-        if (hostState.revealData.accusedId === oldId) hostState.revealData.accusedId = newId;
-      }
-      hostState.finishOrder.forEach(item => { if (item.id === oldId) item.id = newId; });
-      if (hostState.loser && hostState.loser.id === oldId) hostState.loser.id = newId;
+    function settleSafeEmptyPlayers(excludePlayerId = null) {
+      hostState.players.forEach(p => {
+        if (p.finishedRank === null && p.hand.length === 0 && p.id !== excludePlayerId) {
+          markPlayerFinished(p);
+        }
+      });
     }
 
     function handleHostIncoming(msg) {
       if (!hostState) return;
 
-      // JOIN / SEAMLESS REJOIN
       if (msg.type === 'JOIN') {
-        const incomingName = (msg.name || '').trim();
-        const normalized = incomingName.toLowerCase();
+        const cleanName = (msg.name || 'Player').trim().slice(0, 16) || 'Player';
+        const normName = cleanName.toLowerCase();
 
-        const existing = hostState.players.find(p =>
-          !p.isBot && (p.id === msg.playerId || p.name.trim().toLowerCase() === normalized)
+        // Seamless Rejoin by ID or exact Name (case-insensitive)
+        const existing = hostState.players.find(
+          p => !p.isBot && (p.id === msg.playerId || p.name.trim().toLowerCase() === normName)
         );
-
         if (existing) {
-          const oldId = existing.id;
           existing.id = msg.playerId;
-          remapPlayerIdInHostState(oldId, msg.playerId);
-          if (mqttClient && mqttClient.connected) {
-            mqttClient.publish(`${TOPIC_PREFIX}/${hostState.roomCode}/events`, JSON.stringify({
-              toast: `${existing.name} rejoined!`,
-              level: 'success'
-            }));
-          }
           broadcastFromHost();
+          publishEvent({ toast: `${existing.name} reconnected!`, level: 'success' });
           return;
         }
 
         if (hostState.phase !== 'LOBBY') {
-          if (mqttClient && mqttClient.connected) {
-            mqttClient.publish(`${TOPIC_PREFIX}/${hostState.roomCode}/state/${msg.playerId}`, JSON.stringify({
-              error: 'Game already started! Use your exact original Name to rejoin.',
-              rejectJoin: true
-            }));
-          }
+          sendHostError(msg.playerId, 'Game already running. Use your exact original name to rejoin.', true);
           return;
         }
 
         hostState.players.push({
           id: msg.playerId,
-          name: incomingName || 'Player',
+          name: cleanName,
           isHost: false,
           isBot: false,
+          hand: [],
+          finishedRank: null,
+          speech: null
+        });
+        broadcastFromHost();
+        publishEvent({ toast: `${cleanName} joined the table!` });
+        return;
+      }
+
+      if (msg.type === 'SET_DECKS' && msg.playerId === myId && hostState.phase === 'LOBBY') {
+        if ([1, 2, 3].includes(msg.deckCount)) {
+          hostState.deckCount = msg.deckCount;
+          broadcastFromHost();
+        }
+        return;
+      }
+
+      if (msg.type === 'SET_TIMER' && msg.playerId === myId && hostState.phase === 'LOBBY') {
+        if ([30, 60, 120].includes(msg.turnDurationSec)) {
+          hostState.turnDurationSec = msg.turnDurationSec;
+          broadcastFromHost();
+        }
+        return;
+      }
+
+      if (msg.type === 'ADD_BOT' && msg.playerId === myId && hostState.phase === 'LOBBY') {
+        const botNum = hostState.players.filter(p => p.isBot).length + 1;
+        hostState.players.push({
+          id: 'BOT_' + uid(5),
+          name: `Bot ${botNum}`,
+          isHost: false,
+          isBot: true,
           hand: [],
           finishedRank: null,
           speech: null
@@ -1399,201 +1417,257 @@
         return;
       }
 
+      if (msg.type === 'KICK' && msg.playerId === myId && hostState.phase === 'LOBBY') {
+        hostState.players = hostState.players.filter(p => p.id !== msg.targetId);
+        publishEvent({ kickedId: msg.targetId });
+        broadcastFromHost();
+        return;
+      }
+
+      if (msg.type === 'START_GAME' && msg.playerId === myId) {
+        startGameOnHost();
+        return;
+      }
+
+      if (msg.type === 'RETURN_LOBBY' && msg.playerId === myId) {
+        stopHostTurnTimer();
+        clearTimeout(botTimer);
+        clearTimeout(revealTimer);
+        hostState.phase = 'LOBBY';
+        hostState.pile = [];
+        hostState.declaredRank = null;
+        hostState.lastPlay = null;
+        hostState.revealData = null;
+        hostState.turnEndsAt = 0;
+        broadcastFromHost();
+        return;
+      }
+
+      // Gameplay Actions
       if (hostState.phase !== 'PLAYING') return;
-      const currentPlayer = hostState.players[hostState.activeTurnIndex];
-      if (!currentPlayer || currentPlayer.id !== msg.playerId) return;
-
-      // 1. LEAD NEW ROUND (MIN 2 CARDS, UNLESS ONLY 1 CARD LEFT)
-      if (msg.type === 'PLAY_NEW') {
-        if (hostState.declaredRank !== null) return;
-        const cardIds = msg.cardIds || [];
-        const minReq = currentPlayer.hand.length >= 2 ? 2 : 1;
-        if (cardIds.length < minReq || !RANKS.includes(msg.declaredRank)) return;
-
-        const playedCards = [];
-        currentPlayer.hand = currentPlayer.hand.filter(c => {
-          if (cardIds.includes(c.id)) { playedCards.push(c); return false; }
-          return true;
-        });
-        if (playedCards.length < minReq) return;
-
-        clearAllSpeech();
-        setPlayerSpeech(currentPlayer.id, `${playedCards.length} ${RANK_NAMES[msg.declaredRank]}!`);
-
-        hostState.pile.push(...playedCards);
-        hostState.declaredRank = msg.declaredRank;
-        hostState.lastPlay = {
-          playerId: currentPlayer.id,
-          playerName: currentPlayer.name,
-          cards: playedCards,
-          count: playedCards.length,
-          declaredRank: msg.declaredRank
-        };
-        hostState.skipsSinceLastPlay = 0;
-        hostState.activeTurnIndex = getNextActiveIndex(hostState.activeTurnIndex);
-        hostState.ticker = msg.isTimeout
-          ? `⏰ ${currentPlayer.name} auto-played ${playedCards.length} ${RANK_NAMES[msg.declaredRank]}`
-          : `${currentPlayer.name} claimed ${playedCards.length} ${RANK_NAMES[msg.declaredRank]}`;
-
-        resetHostTurnTimer();
-        broadcastFromHost();
-        scheduleBotIfNeeded();
+      const activePlayer = hostState.players[hostState.activeTurnIndex];
+      if (!activePlayer || activePlayer.id !== msg.playerId) {
+        sendHostError(msg.playerId, "It's not your turn!");
         return;
       }
 
-      // 1b. PASS LEAD (when leading with only 1 card left)
-      if (msg.type === 'SKIP_LEAD') {
-        if (hostState.declaredRank !== null || currentPlayer.hand.length >= 2) return;
-        setPlayerSpeech(currentPlayer.id, 'Passed lead');
-        hostState.activeTurnIndex = getNextActiveIndex(hostState.activeTurnIndex);
-        hostState.ticker = `${currentPlayer.name} passed lead to ${hostState.players[hostState.activeTurnIndex].name}`;
-        resetHostTurnTimer();
-        broadcastFromHost();
-        scheduleBotIfNeeded();
+      if (msg.type === 'PLAY_CARDS') {
+        handlePlayCards(activePlayer, msg.cardIds || [], msg.declaredRank);
+      } else if (msg.type === 'SKIP') {
+        handleSkip(activePlayer);
+      } else if (msg.type === 'CHECK_BLUFF') {
+        handleCheckBluff(activePlayer);
+      }
+    }
+
+    function handlePlayCards(player, cardIds, declaredRank) {
+      const isNewRound = hostState.declaredRank === null;
+      const uniqueIds = [...new Set(cardIds)];
+
+      if (isNewRound) {
+        if (player.hand.length >= 2 && uniqueIds.length < 2) {
+          sendHostError(player.id, 'Select at least 2 cards to start a round!');
+          return;
+        }
+        if (uniqueIds.length < 1) {
+          sendHostError(player.id, 'Select at least 1 card to play!');
+          return;
+        }
+        if (!RANKS.includes(declaredRank)) {
+          sendHostError(player.id, 'Choose a valid rank to declare!');
+          return;
+        }
+      } else {
+        if (uniqueIds.length < 1) {
+          sendHostError(player.id, 'Tap cards below to select!');
+          return;
+        }
+      }
+
+      const thrownCards = [];
+      for (const cid of uniqueIds) {
+        const idx = player.hand.findIndex(c => c.id === cid);
+        if (idx === -1) {
+          sendHostError(player.id, 'Selected card not in your hand.');
+          return;
+        }
+        thrownCards.push(player.hand[idx]);
+      }
+
+      player.hand = player.hand.filter(c => !uniqueIds.includes(c.id));
+
+      // Previous player's bluff is now safe if they had 0 cards
+      if (hostState.lastPlay && hostState.lastPlay.playerId !== player.id) {
+        settleSafeEmptyPlayers(player.id);
+        if (checkGameOverAfterFinish()) return;
+      }
+
+      const rankToUse = isNewRound ? declaredRank : hostState.declaredRank;
+      hostState.declaredRank = rankToUse;
+      hostState.pile.push(...thrownCards);
+      hostState.lastPlay = {
+        playerId: player.id,
+        playerName: player.name,
+        cards: thrownCards,
+        count: thrownCards.length,
+        declaredRank: rankToUse
+      };
+      hostState.skippedSinceLastPlay = [];
+
+      const actionWord = isNewRound ? 'claimed' : 'added';
+      setPlayerSpeech(player.id, `${isNewRound ? 'Claimed' : '+'} ${thrownCards.length} ${RANK_NAMES[rankToUse]}`);
+      hostState.ticker = `${player.name} ${actionWord} ${thrownCards.length} ${RANK_NAMES[rankToUse]}`;
+
+      hostState.activeTurnIndex = getNextUnfinishedIndex(hostState.activeTurnIndex);
+      startHostTurnTimer();
+      broadcastFromHost();
+      scheduleBotIfNeeded();
+    }
+
+    function handleSkip(player) {
+      if (!hostState.declaredRank || !hostState.lastPlay) {
+        sendHostError(player.id, 'You must lead the new round!');
         return;
       }
 
-      // 2. ADD CARDS (NO UPPER LIMIT)
-      if (msg.type === 'ADD') {
-        if (hostState.declaredRank === null) return;
-        const cardIds = msg.cardIds || [];
-        if (cardIds.length < 1) return;
+      const unfinished = getUnfinishedPlayers();
+      const lastThrower = hostState.players.find(p => p.id === hostState.lastPlay.playerId);
 
-        // Adding cards verifies the previous thrower's play; if they had 0 cards, they finish now!
-        if (verifyPreviousZeroCardPlayer()) return;
-
-        const playedCards = [];
-        currentPlayer.hand = currentPlayer.hand.filter(c => {
-          if (cardIds.includes(c.id)) { playedCards.push(c); return false; }
-          return true;
-        });
-        if (playedCards.length < 1) return;
-
-        clearAllSpeech();
-        setPlayerSpeech(currentPlayer.id, `+${playedCards.length} ${RANK_NAMES[hostState.declaredRank]}`);
-
-        hostState.pile.push(...playedCards);
-        hostState.lastPlay = {
-          playerId: currentPlayer.id,
-          playerName: currentPlayer.name,
-          cards: playedCards,
-          count: playedCards.length,
-          declaredRank: hostState.declaredRank
-        };
-        hostState.skipsSinceLastPlay = 0;
-        hostState.activeTurnIndex = getNextActiveIndex(hostState.activeTurnIndex);
-        hostState.ticker = `${currentPlayer.name} added ${playedCards.length} ${RANK_NAMES[hostState.declaredRank]}`;
-
-        resetHostTurnTimer();
+      // Final 2 Showdown: Skip forfeits ONLY if opponent has already emptied their hand (0 cards)
+      if (unfinished.length === 2 && lastThrower && lastThrower.id !== player.id && lastThrower.hand.length === 0) {
+        stopHostTurnTimer();
+        clearTimeout(botTimer);
+        markPlayerFinished(lastThrower);
+        hostState.phase = 'GAMEOVER';
+        hostState.turnEndsAt = 0;
+        hostState.loser = { id: player.id, name: player.name, cardsLeft: player.hand.length };
+        hostState.gameOverReason = `${player.name} skipped while ${lastThrower.name} had 0 cards!`;
+        setPlayerSpeech(player.id, 'Forfeited!');
         broadcastFromHost();
-        scheduleBotIfNeeded();
         return;
       }
 
-      // 3. SKIP / PASS
-      if (msg.type === 'SKIP') {
-        if (hostState.declaredRank === null) return;
+      setPlayerSpeech(player.id, 'Skip');
+      if (!hostState.skippedSinceLastPlay.includes(player.id)) {
+        hostState.skippedSinceLastPlay.push(player.id);
+      }
 
-        // Skipping verifies the previous thrower's play; if they had 0 cards, they finish now!
-        if (verifyPreviousZeroCardPlayer()) return;
+      const otherUnfinished = unfinished.filter(p => p.id !== hostState.lastPlay.playerId);
+      const everyoneSkipped = otherUnfinished.every(p => hostState.skippedSinceLastPlay.includes(p.id));
 
-        setPlayerSpeech(currentPlayer.id, msg.isTimeout ? '⏰ Timed out' : 'Skipped');
-        hostState.skipsSinceLastPlay++;
+      if (everyoneSkipped) {
+        const discardedNow = hostState.pile.length;
+        hostState.discardedCount += discardedNow;
+        hostState.pile = [];
+        hostState.declaredRank = null;
+        hostState.skippedSinceLastPlay = [];
 
-        const activeAfter = getActivePlayers();
-        const nextIdx = getNextActiveIndex(hostState.activeTurnIndex);
-        const nextPlayer = hostState.players[nextIdx];
+        const lpIdx = hostState.players.findIndex(p => p.id === hostState.lastPlay.playerId);
+        hostState.lastPlay = null;
 
-        if ((hostState.lastPlay && nextPlayer.id === hostState.lastPlay.playerId) || hostState.skipsSinceLastPlay >= activeAfter.length) {
-          const disc = hostState.pile.length;
-          hostState.discardedCount += disc;
-          let leaderIdx = hostState.players.findIndex(p => p.id === hostState.lastPlay.playerId);
-          if (leaderIdx === -1 || hostState.players[leaderIdx].finishedRank !== null) {
-            leaderIdx = nextIdx;
-          }
-          startFreshRound(leaderIdx, `All skipped! ${disc} cards discarded.`);
+        settleSafeEmptyPlayers(null);
+        if (checkGameOverAfterFinish()) return;
+
+        if (lpIdx !== -1 && hostState.players[lpIdx].finishedRank === null) {
+          hostState.activeTurnIndex = lpIdx;
         } else {
-          hostState.activeTurnIndex = nextIdx;
-          hostState.ticker = msg.isTimeout ? `⏰ ${currentPlayer.name} auto-skipped` : `${currentPlayer.name} skipped`;
-          resetHostTurnTimer();
+          hostState.activeTurnIndex = getNextUnfinishedIndex(lpIdx === -1 ? hostState.activeTurnIndex : lpIdx);
         }
 
-        broadcastFromHost();
-        scheduleBotIfNeeded();
+        const nextLeader = hostState.players[hostState.activeTurnIndex];
+        hostState.ticker = `Everyone skipped! ${discardedNow} cards discarded. ${nextLeader.name} leads.`;
+        publishEvent({ toast: `All skipped! ${discardedNow} cards discarded.` });
+      } else {
+        hostState.ticker = `${player.name} skipped.`;
+        hostState.activeTurnIndex = getNextUnfinishedIndex(hostState.activeTurnIndex);
+      }
+
+      startHostTurnTimer();
+      broadcastFromHost();
+      scheduleBotIfNeeded();
+    }
+
+    function handleCheckBluff(checker) {
+      if (!hostState.lastPlay || !hostState.declaredRank) {
+        sendHostError(checker.id, 'Nothing to check yet!');
+        return;
+      }
+      if (hostState.lastPlay.playerId === checker.id) {
+        sendHostError(checker.id, 'You cannot check your own cards!');
         return;
       }
 
-      // 4. CHECK BLUFF (NEVER ENDS GAME WHILE PLAYERS STILL HAVE CARDS!)
-      if (msg.type === 'CHECK') {
-        if (!hostState.lastPlay || hostState.lastPlay.playerId === currentPlayer.id) return;
+      stopHostTurnTimer();
+      clearTimeout(botTimer);
 
-        stopHostTimerWatchdog();
-        hostState.turnEndsAt = null;
+      const accused = hostState.players.find(p => p.id === hostState.lastPlay.playerId);
+      const checkedCards = [...hostState.lastPlay.cards];
+      const rank = hostState.declaredRank;
+      const wasLie = checkedCards.some(c => c.rank !== rank);
+      const pileSize = hostState.pile.length;
 
-        const accusedIdx = hostState.players.findIndex(p => p.id === hostState.lastPlay.playerId);
-        const accused = hostState.players[accusedIdx];
-        const checkerIdx = hostState.activeTurnIndex;
-        const checker = currentPlayer;
+      setPlayerSpeech(checker.id, '🚨 CHECK!');
 
-        setPlayerSpeech(checker.id, 'Bluff! 🚨');
-
-        const claimed = hostState.lastPlay.declaredRank;
-        const revealedCards = hostState.lastPlay.cards;
-        const wasLie = revealedCards.some(c => c.rank !== claimed);
-
-        const resultText = wasLie
-          ? `${accused.name} takes ${hostState.pile.length} cards · ${checker.name} leads next`
-          : (accused.hand.length === 0
-              ? `${checker.name} takes ${hostState.pile.length} cards · ${accused.name} finishes!`
-              : `${checker.name} takes ${hostState.pile.length} cards · ${accused.name} leads next`);
-
-        hostState.phase = 'REVEAL';
-        hostState.revealData = {
-          ts: Date.now(),
-          checkerId: checker.id,
-          checkerName: checker.name,
-          accusedId: accused.id,
-          accusedName: accused.name,
-          cards: revealedCards,
-          declaredRank: claimed,
-          wasLie,
-          resultText
-        };
-        broadcastFromHost();
-
-        revealTimer = setTimeout(() => {
-          if (!hostState || hostState.phase !== 'REVEAL') return;
-
-          if (wasLie) {
-            // Bluffer takes entire center pile (even if they had 0 cards — they stay in the game!)
-            accused.hand.push(...hostState.pile);
-            hostState.phase = 'PLAYING';
-            hostState.revealData = null;
-
-            if (checker.hand.length === 0) {
-              if (markPlayerFinished(checker)) return;
-            }
-            startFreshRound(checkerIdx, `${checker.name} caught the bluff! ${checker.name} leads next.`);
-          } else {
-            // Truthful -> Checker takes entire center pile
-            checker.hand.push(...hostState.pile);
-            hostState.phase = 'PLAYING';
-            hostState.revealData = null;
-
-            // ONLY finish accused if they actually have 0 cards left!
-            if (accused.hand.length === 0) {
-              if (markPlayerFinished(accused)) return;
-              const nextLeaderIdx = getNextActiveIndex(accusedIdx);
-              startFreshRound(nextLeaderIdx, `${accused.name} finished! ${hostState.players[nextLeaderIdx].name} leads next.`);
-            } else {
-              startFreshRound(accusedIdx, `${accused.name} was truthful! ${accused.name} leads next.`);
-            }
-          }
-
-          broadcastFromHost();
-          scheduleBotIfNeeded();
-        }, 2800);
+      let resultText = '';
+      if (wasLie) {
+        resultText = `Caught! ${accused.name} picks up all ${pileSize} cards. ${checker.name} leads next.`;
+      } else {
+        resultText = `Truthful! ${checker.name} picks up all ${pileSize} cards. ${accused.name} leads next.`;
       }
+
+      hostState.phase = 'REVEALING';
+      hostState.turnEndsAt = 0;
+      hostState.revealData = {
+        ts: Date.now(),
+        checkerId: checker.id,
+        checkerName: checker.name,
+        accusedId: accused.id,
+        accusedName: accused.name,
+        declaredRank: rank,
+        cards: checkedCards,
+        wasLie,
+        resultText
+      };
+      hostState.ticker = `${checker.name} checked ${accused.name}!`;
+      broadcastFromHost();
+
+      const revealDurationMs = Math.max(2600, Math.min(4600, 1700 + checkedCards.length * 420));
+      clearTimeout(revealTimer);
+      revealTimer = setTimeout(() => {
+        if (!hostState || hostState.phase !== 'REVEALING') return;
+
+        // Give entire center pile to the loser of the check (game NEVER ends early here)
+        if (wasLie) {
+          accused.hand.push(...hostState.pile);
+        } else {
+          checker.hand.push(...hostState.pile);
+        }
+
+        hostState.pile = [];
+        hostState.declaredRank = null;
+        hostState.lastPlay = null;
+        hostState.skippedSinceLastPlay = [];
+        hostState.revealData = null;
+
+        // Only players who now truly have 0 cards finish
+        settleSafeEmptyPlayers(null);
+        if (checkGameOverAfterFinish()) return;
+
+        // Winner of the check leads the next round
+        const leaderId = wasLie ? checker.id : accused.id;
+        let nextIdx = hostState.players.findIndex(p => p.id === leaderId);
+        if (nextIdx === -1 || hostState.players[nextIdx].finishedRank !== null) {
+          nextIdx = getNextUnfinishedIndex(nextIdx === -1 ? hostState.activeTurnIndex : nextIdx);
+        }
+
+        hostState.phase = 'PLAYING';
+        hostState.activeTurnIndex = nextIdx;
+        hostState.ticker = `${hostState.players[nextIdx].name} leads the new round (min 2 cards).`;
+
+        startHostTurnTimer();
+        broadcastFromHost();
+        scheduleBotIfNeeded();
+      }, revealDurationMs);
     }
 
     /* ============================================================
@@ -1601,84 +1675,105 @@
     ============================================================ */
     function scheduleBotIfNeeded() {
       clearTimeout(botTimer);
-      if (!isHost || !hostState || hostState.phase !== 'PLAYING') return;
-      const p = hostState.players[hostState.activeTurnIndex];
-      if (!p || !p.isBot) return;
-      botTimer = setTimeout(() => executeBotTurn(p), 1000 + Math.floor(Math.random() * 500));
-    }
-
-    function executeBotTurn(bot) {
       if (!hostState || hostState.phase !== 'PLAYING') return;
+      const activeP = hostState.players[hostState.activeTurnIndex];
+      if (!activeP || !activeP.isBot || activeP.finishedRank !== null) return;
 
-      // Leading a new round
-      if (hostState.declaredRank === null) {
+      botTimer = setTimeout(() => {
+        if (!hostState || hostState.phase !== 'PLAYING') return;
+        const bot = hostState.players[hostState.activeTurnIndex];
+        if (!bot || !bot.isBot) return;
+
+        const isNewRound = hostState.declaredRank === null;
+
+        if (isNewRound) {
+          if (bot.hand.length === 0) {
+            markPlayerFinished(bot);
+            if (!checkGameOverAfterFinish()) {
+              hostState.activeTurnIndex = getNextUnfinishedIndex(hostState.activeTurnIndex);
+              startHostTurnTimer();
+              broadcastFromHost();
+              scheduleBotIfNeeded();
+            }
+            return;
+          }
+
+          const counts = {};
+          bot.hand.forEach(c => { counts[c.rank] = (counts[c.rank] || 0) + 1; });
+          const sortedRanks = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+          const bestRank = sortedRanks[0];
+
+          if (bot.hand.length === 1) {
+            handlePlayCards(bot, [bot.hand[0].id], bot.hand[0].rank);
+            return;
+          }
+
+          if (counts[bestRank] >= 2) {
+            const matching = bot.hand.filter(c => c.rank === bestRank).slice(0, 3);
+            if (Math.random() < 0.25 && bot.hand.length > matching.length) {
+              const bluffCard = bot.hand.find(c => c.rank !== bestRank);
+              handlePlayCards(bot, [...matching.map(c => c.id), bluffCard.id], bestRank);
+            } else {
+              handlePlayCards(bot, matching.map(c => c.id), bestRank);
+            }
+          } else {
+            const chosen = bot.hand.slice(0, 2);
+            handlePlayCards(bot, chosen.map(c => c.id), chosen[0].rank);
+          }
+          return;
+        }
+
+        // Active round
+        const targetRank = hostState.declaredRank;
+        const matching = bot.hand.filter(c => c.rank === targetRank);
+        const lastPlay = hostState.lastPlay;
+        const unfinished = getUnfinishedPlayers();
+        const accused = hostState.players.find(p => p.id === lastPlay.playerId);
+
+        // If bot has 0 cards left, must Check
         if (bot.hand.length === 0) {
-          handleHostIncoming({ type: 'SKIP_LEAD', playerId: bot.id });
+          handleCheckBluff(bot);
           return;
         }
-        const counts = {};
-        bot.hand.forEach(c => { counts[c.rank] = (counts[c.rank] || 0) + 1; });
-        const bestRank = Object.keys(counts).find(r => counts[r] >= 2);
 
-        if (bestRank && Math.random() < 0.7) {
-          const matching = bot.hand.filter(c => c.rank === bestRank).slice(0, 3);
-          handleHostIncoming({
-            type: 'PLAY_NEW',
-            playerId: bot.id,
-            cardIds: matching.map(c => c.id),
-            declaredRank: bestRank
-          });
+        let bluffProb = 0.2;
+        if (lastPlay.count >= 4) bluffProb += 0.35;
+        if (lastPlay.count > hostState.deckCount * 4) bluffProb = 0.92;
+        if (accused && accused.hand.length === 0) bluffProb = 0.72;
+        if (hostState.pile.length >= 8) bluffProb += 0.14;
+
+        if (Math.random() < bluffProb) {
+          handleCheckBluff(bot);
+          return;
+        }
+
+        if (matching.length > 0) {
+          const toThrow = matching.slice(0, Math.min(matching.length, 3));
+          handlePlayCards(bot, toThrow.map(c => c.id), targetRank);
+          return;
+        }
+
+        if (unfinished.length === 2 && accused && accused.hand.length === 0) {
+          handleCheckBluff(bot);
+          return;
+        }
+
+        if (Math.random() < 0.35) {
+          const fakeCount = Math.min(bot.hand.length, Math.random() < 0.7 ? 1 : 2);
+          handlePlayCards(bot, bot.hand.slice(0, fakeCount).map(c => c.id), targetRank);
         } else {
-          const chosen = bot.hand.slice(0, Math.min(2, bot.hand.length));
-          const fakeRank = RANKS[Math.floor(Math.random() * RANKS.length)];
-          handleHostIncoming({
-            type: 'PLAY_NEW',
-            playerId: bot.id,
-            cardIds: chosen.map(c => c.id),
-            declaredRank: fakeRank
-          });
+          handleSkip(bot);
         }
-        return;
-      }
-
-      // Active round
-      const target = hostState.declaredRank;
-      const matching = bot.hand.filter(c => c.rank === target);
-      const canCheck = Boolean(hostState.lastPlay && hostState.lastPlay.playerId !== bot.id);
-
-      if (canCheck && hostState.lastPlay) {
-        const lastP = hostState.players.find(p => p.id === hostState.lastPlay.playerId);
-        const lastAtZero = Boolean(lastP && lastP.hand.length === 0);
-        const impossible = hostState.lastPlay.count > hostState.deckCount * 4;
-        const suspicious = hostState.lastPlay.count >= hostState.deckCount * 2 + 1;
-
-        if (lastAtZero && Math.random() < 0.65) {
-          handleHostIncoming({ type: 'CHECK', playerId: bot.id });
-          return;
-        }
-        if (impossible || (suspicious && Math.random() < 0.6) || Math.random() < 0.16) {
-          handleHostIncoming({ type: 'CHECK', playerId: bot.id });
-          return;
-        }
-      }
-
-      if (matching.length > 0) {
-        const toPlay = matching.slice(0, Math.min(2, matching.length));
-        handleHostIncoming({ type: 'ADD', playerId: bot.id, cardIds: toPlay.map(c => c.id) });
-      } else if (bot.hand.length > 0 && Math.random() < 0.35) {
-        handleHostIncoming({ type: 'ADD', playerId: bot.id, cardIds: [bot.hand[0].id] });
-      } else {
-        handleHostIncoming({ type: 'SKIP', playerId: bot.id });
-      }
+      }, 1150 + Math.random() * 650);
     }
 
     /* ============================================================
-       6. CLIENT TIMER & UI RENDERING
+       6. CLIENT TIMER & RENDERING
     ============================================================ */
     function startClientTimerLoop() {
-      if (clientTimerInterval) clearInterval(clientTimerInterval);
-      clientTimerInterval = setInterval(updateClientTimerUI, 150);
-      updateClientTimerUI();
+      stopClientTimerLoop();
+      updateTimerVisuals();
+      clientTimerInterval = setInterval(updateTimerVisuals, 200);
     }
 
     function stopClientTimerLoop() {
@@ -1688,487 +1783,283 @@
       }
     }
 
-    function updateClientTimerUI() {
+    function updateTimerVisuals() {
       const pill = document.getElementById('top-timer-pill');
-      const activeBar = document.getElementById('active-seat-timer-bar');
-
-      if (!currentPublicState || currentPublicState.phase !== 'PLAYING') {
+      if (!currentPublicState || currentPublicState.phase !== 'PLAYING' || !clientTurnEndsAt) {
         pill.textContent = '⏱ --:--';
-        pill.classList.remove('timer-urgent', 'text-red-300', 'border-red-500');
-        if (activeBar) activeBar.style.width = '100%';
+        pill.className = 'px-2.5 py-1 rounded-full bg-slate-900 border border-white/15 text-slate-400 font-black text-[11px] tracking-wider';
         return;
       }
 
-      const remainingMs = Math.max(0, clientTurnEndsAt - Date.now());
-      const pct = Math.max(0, Math.min(100, (remainingMs / clientTurnDurationMs) * 100));
-      const secLeft = Math.ceil(remainingMs / 1000);
+      const remMs = Math.max(0, clientTurnEndsAt - Date.now());
+      const remSec = Math.ceil(remMs / 1000);
+      const pct = Math.max(0, Math.min(100, (remMs / clientTurnDurationMs) * 100));
 
-      pill.textContent = `⏱ ${formatClock(remainingMs)}`;
-      if (activeBar) activeBar.style.width = `${pct}%`;
+      pill.textContent = `⏱ ${formatClock(remMs)}`;
 
-      if (secLeft <= 10 && secLeft > 0) {
-        pill.classList.add('timer-urgent', 'text-red-300', 'border-red-500');
-        pill.classList.remove('text-amber-300', 'border-amber-400/35');
-        if (activeBar) activeBar.className = 'h-full rounded-full bg-red-500 transition-all duration-150';
-        if (secLeft !== lastBeepSecond) {
-          lastBeepSecond = secLeft;
+      const isMyTurn = currentPublicState.players[currentPublicState.activeTurnIndex]?.id === myId;
+      if (remSec <= 10 && remSec > 0) {
+        pill.className = 'px-2.5 py-1 rounded-full bg-red-950 border border-red-400 text-red-200 font-black text-[11px] tracking-wider timer-urgent';
+        if (isMyTurn && lastBeepSecond !== remSec) {
+          lastBeepSecond = remSec;
           playSound('tick');
         }
       } else {
-        pill.classList.remove('timer-urgent', 'text-red-300', 'border-red-500');
-        pill.classList.add('text-amber-300', 'border-amber-400/35');
-        if (activeBar) activeBar.className = 'h-full rounded-full bg-amber-400 transition-all duration-150';
+        pill.className = 'px-2.5 py-1 rounded-full bg-slate-900 border border-amber-400/35 text-amber-300 font-black text-[11px] tracking-wider';
+      }
+
+      const activeBar = document.getElementById('active-seat-timer-bar');
+      if (activeBar) {
+        activeBar.style.width = `${pct}%`;
+        activeBar.style.backgroundColor = remSec <= 10 ? '#ef4444' : '#f59e0b';
       }
     }
 
-    function switchView(viewId) {
+    function showView(viewId) {
       ['view-home', 'view-lobby', 'view-game'].forEach(id => {
         document.getElementById(id).classList.toggle('hidden', id !== viewId);
       });
     }
 
-    function sortHandInPlace() {
-      if (sortMode === 'rank') {
-        myHand.sort((a, b) => RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank));
-      } else {
-        const order = ['♠', '♥', '♣', '♦'];
-        myHand.sort((a, b) => (order.indexOf(a.suit) - order.indexOf(b.suit)) || (RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank)));
-      }
-    }
-
     function applyClientState(state) {
-      const prevPhase = currentPublicState ? currentPublicState.phase : null;
       currentPublicState = state;
-      myHand = (state.myHand || []).slice();
-      sortHandInPlace();
+      myHand = state.myHand || [];
 
-      const validIds = new Set(myHand.map(c => c.id));
-      selectedCardIds = selectedCardIds.filter(id => validIds.has(id));
-
-      clientTurnDurationMs = (state.turnDurationSec || 60) * 1000;
-      clientTurnEndsAt = Date.now() + (state.turnRemainingMs || 0);
-      if (state.turnRemainingMs > 10500) lastBeepSecond = -1;
-
-      if (state.phase === 'PLAYING' && state.pileCount > lastPileCountRendered) {
-        playSound('throw');
-      }
-      lastPileCountRendered = state.pileCount;
+      const myCardIdSet = new Set(myHand.map(c => c.id));
+      selectedCardIds = selectedCardIds.filter(id => myCardIdSet.has(id));
 
       if (state.phase === 'LOBBY') {
         stopClientTimerLoop();
-        switchView('view-lobby');
+        closeDeclareSheet();
+        document.getElementById('modal-gameover').classList.add('hidden');
+        showView('view-lobby');
         renderLobby(state);
+      } else if (state.phase === 'PLAYING' || state.phase === 'REVEALING') {
         document.getElementById('modal-gameover').classList.add('hidden');
-      } else if (state.phase === 'PLAYING' || state.phase === 'REVEAL') {
-        switchView('view-game');
-        renderGameTable(state);
-        startClientTimerLoop();
-        if (state.phase === 'REVEAL' && state.revealData) {
-          if (state.revealData.ts !== lastRevealTimestamp) {
-            lastRevealTimestamp = state.revealData.ts;
-            playSound('alarm');
-            renderInlineReveal(state.revealData);
-          }
-          document.getElementById('center-play-view').classList.add('hidden');
-          document.getElementById('center-reveal-view').classList.remove('hidden');
+        showView('view-game');
+
+        if (state.phase === 'PLAYING' && state.turnRemainingMs > 0) {
+          clientTurnDurationMs = (state.turnDurationSec || 60) * 1000;
+          clientTurnEndsAt = Date.now() + state.turnRemainingMs;
+          lastBeepSecond = -1;
+          startClientTimerLoop();
         } else {
-          document.getElementById('center-play-view').classList.remove('hidden');
-          document.getElementById('center-reveal-view').classList.add('hidden');
+          clientTurnEndsAt = 0;
+          updateTimerVisuals();
         }
-        document.getElementById('modal-gameover').classList.add('hidden');
+
+        renderGame(state);
       } else if (state.phase === 'GAMEOVER') {
         stopClientTimerLoop();
-        clearSession();
-        switchView('view-game');
-        renderGameTable(state);
-        document.getElementById('center-reveal-view').classList.add('hidden');
-        document.getElementById('center-play-view').classList.remove('hidden');
-        if (prevPhase !== 'GAMEOVER') playSound('win');
-        renderGameOverModal(state);
+        closeDeclareSheet();
+        showView('view-game');
+        renderGame(state);
+        renderGameOver(state);
       }
     }
 
     function renderLobby(state) {
       document.getElementById('lobby-room-code').textContent = state.roomCode;
       document.getElementById('lobby-player-count').textContent = state.players.length;
+      document.getElementById('guest-deck-label').textContent = `${state.deckCount} Deck${state.deckCount > 1 ? 's' : ''}`;
+      document.getElementById('guest-timer-label').textContent = formatTimerLabel(state.turnDurationSec || 60);
 
       document.getElementById('host-settings-panel').classList.toggle('hidden', !isHost);
       document.getElementById('guest-settings-info').classList.toggle('hidden', isHost);
-      document.getElementById('btn-start-game').classList.toggle('hidden', !isHost);
       document.getElementById('btn-add-bot').classList.toggle('hidden', !isHost);
+      document.getElementById('btn-start-game').classList.toggle('hidden', !isHost);
 
-      if (isHost) {
-        document.querySelectorAll('.deck-btn').forEach(btn => {
-          const active = Number(btn.dataset.decks) === state.deckCount;
-          btn.className = active
-            ? 'deck-btn px-3 py-1 rounded-lg text-xs font-bold border bg-amber-400/20 text-amber-300 border-amber-400'
-            : 'deck-btn px-3 py-1 rounded-lg text-xs font-bold border bg-slate-900 text-slate-400 border-white/10';
-        });
-        document.querySelectorAll('.timer-btn').forEach(btn => {
-          const active = Number(btn.dataset.timer) === state.turnDurationSec;
-          btn.className = active
-            ? 'timer-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-amber-400/20 text-amber-300 border-amber-400'
-            : 'timer-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-slate-900 text-slate-400 border-white/10';
-        });
-      } else {
-        document.getElementById('guest-deck-label').textContent = `${state.deckCount} Deck${state.deckCount > 1 ? 's' : ''}`;
-        document.getElementById('guest-timer-label').textContent = formatTimerLabel(state.turnDurationSec);
-      }
+      document.querySelectorAll('.deck-btn').forEach(btn => {
+        const active = Number(btn.dataset.decks) === state.deckCount;
+        btn.className = `deck-btn px-3 py-1 rounded-lg text-xs font-bold border transition ${
+          active ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-slate-900 text-slate-400 border-white/10'
+        }`;
+      });
+
+      document.querySelectorAll('.timer-btn').forEach(btn => {
+        const active = Number(btn.dataset.timer) === (state.turnDurationSec || 60);
+        btn.className = `timer-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+          active ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-slate-900 text-slate-400 border-white/10'
+        }`;
+      });
 
       const list = document.getElementById('lobby-players-list');
       list.innerHTML = '';
       state.players.forEach(p => {
         const row = document.createElement('div');
-        row.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/80 border border-white/5';
-
+        row.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/85 border border-white/10';
         const left = document.createElement('div');
-        left.className = 'flex items-center gap-2.5';
-        const avatar = document.createElement('div');
-        avatar.className = 'w-7 h-7 rounded-full bg-emerald-900/90 border border-white/10 text-amber-300 font-bold text-xs flex items-center justify-center';
-        avatar.textContent = p.isBot ? '🤖' : p.name.charAt(0).toUpperCase();
-        const nameEl = document.createElement('span');
-        nameEl.className = 'text-xs font-bold text-white';
-        nameEl.textContent = p.name + (p.id === myId ? ' (You)' : '');
-        left.appendChild(avatar);
-        left.appendChild(nameEl);
+        left.className = 'flex items-center gap-2 min-w-0';
+        left.innerHTML = `
+          <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${p.isBot ? 'bg-indigo-500/25 text-indigo-300' : 'bg-emerald-500/25 text-emerald-300'}">
+            ${p.isBot ? '🤖' : p.name.charAt(0).toUpperCase()}
+          </span>
+          <span class="text-xs font-bold text-white truncate">${p.name}${p.id === myId ? ' <span class="text-amber-300">(You)</span>' : ''}</span>
+          ${p.isHost ? '<span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[9px] font-black uppercase">Host</span>' : ''}
+        `;
+        row.appendChild(left);
 
-        const right = document.createElement('div');
-        right.className = 'flex items-center gap-1.5';
-        if (p.isHost) {
-          const b = document.createElement('span');
-          b.className = 'px-2 py-0.5 rounded bg-amber-400/15 text-amber-300 text-[10px] font-bold';
-          b.textContent = 'HOST';
-          right.appendChild(b);
-        }
-        if (p.isBot) {
-          const b = document.createElement('span');
-          b.className = 'px-2 py-0.5 rounded bg-sky-400/15 text-sky-300 text-[10px] font-bold';
-          b.textContent = 'BOT';
-          right.appendChild(b);
-        }
-        if (isHost && !p.isHost) {
+        if (isHost && p.id !== myId) {
           const kickBtn = document.createElement('button');
           kickBtn.type = 'button';
-          kickBtn.className = 'w-6 h-6 rounded-full bg-red-500/15 text-red-400 text-[10px] font-bold';
-          kickBtn.textContent = '✕';
+          kickBtn.className = 'text-[11px] font-bold text-red-400 px-2 py-1 rounded-lg bg-red-500/10 active:scale-95';
+          kickBtn.textContent = 'Remove';
           kickBtn.addEventListener('click', () => {
-            if (!isHost || !hostState) return;
-            hostState.players = hostState.players.filter(pl => pl.id !== p.id);
-            if (mqttClient && mqttClient.connected) {
-              mqttClient.publish(`${TOPIC_PREFIX}/${hostState.roomCode}/events`, JSON.stringify({ kickedId: p.id }));
-            }
-            broadcastFromHost();
+            playSound('tap');
+            sendToHost({ type: 'KICK', playerId: myId, targetId: p.id });
           });
-          right.appendChild(kickBtn);
+          row.appendChild(kickBtn);
         }
-
-        row.appendChild(left);
-        row.appendChild(right);
         list.appendChild(row);
       });
     }
 
-    function renderGameTable(state) {
-      document.getElementById('game-room-badge').textContent = state.roomCode;
-      document.getElementById('game-deck-badge').textContent = `${state.deckCount}D`;
-      document.getElementById('game-discard-badge').textContent = `🗑 ${state.discardedCount}`;
-
-      // Opponent Strip
-      const pBar = document.getElementById('game-players-bar');
-      pBar.innerHTML = '';
-      state.players.forEach((p, idx) => {
-        const isTurn = idx === state.activeTurnIndex && state.phase === 'PLAYING';
-        const isSafe = p.finishedRank !== null;
-        const wrap = document.createElement('div');
-        wrap.className = 'relative shrink-0';
-
-        if (p.speech && p.speech.text) {
-          const bubble = document.createElement('div');
-          bubble.className = 'absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full bg-amber-300 text-slate-950 text-[10px] font-black shadow z-20';
-          bubble.textContent = p.speech.text;
-          wrap.appendChild(bubble);
-        }
-
-        const chip = document.createElement('div');
-        chip.className = `px-2.5 py-1.5 rounded-xl border transition min-w-[92px] ${
-          isTurn ? 'bg-amber-400/15 border-amber-400 active-seat-glow' :
-          isSafe ? 'bg-emerald-950/60 border-emerald-400/30 opacity-75' :
-          'bg-slate-900/75 border-white/10'
-        }`;
-
-        const row = document.createElement('div');
-        row.className = 'flex items-center gap-1.5';
-        const av = document.createElement('div');
-        av.className = 'w-6 h-6 rounded-full bg-slate-800 text-amber-300 text-[11px] font-bold flex items-center justify-center shrink-0';
-        av.textContent = p.isBot ? '🤖' : p.name.charAt(0).toUpperCase();
-
-        const info = document.createElement('div');
-        info.className = 'min-w-0';
-        const nm = document.createElement('div');
-        nm.className = `text-[11px] font-bold truncate max-w-[68px] leading-tight ${isTurn ? 'text-amber-300' : 'text-white'}`;
-        nm.textContent = p.name;
-        const ct = document.createElement('div');
-        ct.className = `text-[10px] font-semibold leading-tight ${isSafe ? 'text-emerald-400' : 'text-slate-400'}`;
-        ct.textContent = isSafe ? `#${p.finishedRank} SAFE` : `${p.cardCount} cards`;
-        info.appendChild(nm);
-        info.appendChild(ct);
-
-        row.appendChild(av);
-        row.appendChild(info);
-        chip.appendChild(row);
-
-        if (isTurn) {
-          const barWrap = document.createElement('div');
-          barWrap.className = 'w-full h-1 rounded-full bg-slate-950/80 mt-1.5 overflow-hidden';
-          const barInner = document.createElement('div');
-          barInner.id = 'active-seat-timer-bar';
-          barInner.className = 'h-full w-full bg-amber-400 rounded-full';
-          barWrap.appendChild(barInner);
-          chip.appendChild(barWrap);
-        }
-
-        wrap.appendChild(chip);
-        pBar.appendChild(wrap);
-      });
-
-      // Center Arena
-      const rankLabel = document.getElementById('claim-rank-label');
-      const lastPlayEl = document.getElementById('claim-last-play');
-      if (state.declaredRank) {
-        rankLabel.textContent = `CURRENT RANK: ${RANK_NAMES[state.declaredRank].toUpperCase()} (${state.declaredRank})`;
-        lastPlayEl.textContent = state.ticker || '';
-      } else {
-        rankLabel.textContent = 'NEW ROUND — LEAD 2+ CARDS';
-        lastPlayEl.textContent = state.ticker || 'Select 2+ cards to lead';
-      }
-
-      const stack = document.getElementById('pile-stack-visual');
-      stack.innerHTML = '';
-      const visualCount = Math.min(state.pileCount, 5);
-      if (visualCount === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'w-[54px] h-[78px] rounded-xl border border-dashed border-white/20 flex items-center justify-center text-[10px] text-white/30 font-bold';
-        empty.textContent = 'EMPTY';
-        stack.appendChild(empty);
-      } else {
-        for (let i = 0; i < visualCount; i++) {
-          const cb = document.createElement('div');
-          const rot = (i - 2) * 4;
-          cb.className = 'card-back absolute inset-0';
-          cb.style.transform = `translate(${i * 1.2}px, ${-i * 1.2}px) rotate(${rot}deg)`;
-          stack.appendChild(cb);
-        }
-      }
-      document.getElementById('pile-count-badge').textContent = state.pileCount;
-
-      const activePlayer = state.players[state.activeTurnIndex];
-      const isMyTurn = Boolean(activePlayer && activePlayer.id === myId && state.phase === 'PLAYING');
-      const pill = document.getElementById('turn-status-pill');
-
-      if (isMyTurn) {
-        pill.textContent = state.declaredRank ? 'YOUR TURN' : 'YOUR TURN TO LEAD';
-        pill.className = 'mt-2 px-3 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black tracking-wider uppercase shadow';
-      } else if (activePlayer) {
-        pill.textContent = `${activePlayer.name}'s turn`;
-        pill.className = 'mt-2 px-3 py-0.5 rounded-full bg-white/5 text-slate-400 text-[10px] font-semibold';
-      }
-
-      renderMyHand();
-      renderActionBar(state, isMyTurn);
-    }
-
     function createCardElement(card, extraClass = '', badgeText = null) {
       const el = document.createElement('div');
-      el.className = `playing-card ${card.color === 'red' ? 'card-red' : 'card-black'} ${extraClass}`;
-      el.dataset.id = card.id;
-
+      const colorCls = card.color === 'red' ? 'card-red' : 'card-black';
+      el.className = `playing-card ${colorCls} ${extraClass}`;
+      el.innerHTML = `
+        <div class="flex flex-col items-start leading-none">
+          <span class="text-sm font-black tracking-tighter">${card.rank}</span>
+          <span class="text-[11px] -mt-0.5">${card.suit}</span>
+        </div>
+        <div class="text-2xl text-center leading-none">${card.suit}</div>
+        <div class="flex flex-col items-end leading-none rotate-180">
+          <span class="text-sm font-black tracking-tighter">${card.rank}</span>
+          <span class="text-[11px] -mt-0.5">${card.suit}</span>
+        </div>
+      `;
       if (badgeText !== null) {
         const b = document.createElement('div');
         b.className = 'sel-badge';
-        b.textContent = String(badgeText);
+        b.textContent = badgeText;
         el.appendChild(b);
       }
-
-      const top = document.createElement('div');
-      top.className = 'text-left leading-none';
-      top.innerHTML = `<div class="text-sm font-black tracking-tight">${card.rank}</div><div class="text-[11px] -mt-0.5">${card.suit}</div>`;
-
-      const mid = document.createElement('div');
-      mid.className = 'text-center text-2xl leading-none';
-      mid.textContent = card.suit;
-
-      const bot = document.createElement('div');
-      bot.className = 'text-right leading-none rotate-180';
-      bot.innerHTML = `<div class="text-sm font-black tracking-tight">${card.rank}</div><div class="text-[11px] -mt-0.5">${card.suit}</div>`;
-
-      el.appendChild(top);
-      el.appendChild(mid);
-      el.appendChild(bot);
       return el;
     }
 
-    function renderMyHand() {
-      const container = document.getElementById('player-hand-container');
-      container.innerHTML = '';
+    function renderGame(state) {
+      document.getElementById('game-room-badge').textContent = state.roomCode;
+      document.getElementById('game-deck-badge').textContent = `${state.deckCount}D`;
+      document.getElementById('game-discard-badge').textContent = `🗑 ${state.discardedCount || 0}`;
 
-      const overlap = myHand.length > 22 ? '-34px' : myHand.length > 14 ? '-26px' : '-18px';
-      container.style.setProperty('--card-overlap', overlap);
+      // Opponent strip
+      const playersBar = document.getElementById('game-players-bar');
+      playersBar.innerHTML = '';
+      state.players.forEach((p, idx) => {
+        const isActive = idx === state.activeTurnIndex && state.phase === 'PLAYING';
+        const chip = document.createElement('div');
+        chip.className = `relative flex flex-col px-2.5 py-1.5 rounded-xl border shrink-0 min-w-[82px] transition ${
+          p.finishedRank !== null
+            ? 'bg-emerald-950/60 border-emerald-500/30 opacity-65'
+            : isActive
+              ? 'bg-slate-900/95 border-amber-400 active-seat-glow'
+              : 'bg-slate-900/75 border-white/10'
+        }`;
 
-      if (myHand.length === 0) {
-        const msg = document.createElement('div');
-        msg.className = 'w-full text-center text-xs text-emerald-300/75 font-bold py-8';
-        msg.textContent = 'No cards left in hand!';
-        container.appendChild(msg);
+        if (p.speech && (Date.now() - p.speech.ts < 3500)) {
+          const bubble = document.createElement('div');
+          bubble.className = 'absolute -top-4 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black whitespace-nowrap shadow z-20';
+          bubble.textContent = p.speech.text;
+          chip.appendChild(bubble);
+        }
+
+        chip.innerHTML += `
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-[11px] font-bold truncate max-w-[60px] ${p.id === myId ? 'text-amber-300' : 'text-white'}">
+              ${p.isBot ? '🤖' : ''}${p.name}
+            </span>
+            <span class="text-[10px] font-black px-1.5 py-0.2 rounded-full ${p.finishedRank !== null ? 'bg-emerald-500/25 text-emerald-300' : 'bg-white/10 text-amber-200'}">
+              ${p.finishedRank !== null ? `#${p.finishedRank}` : `${p.cardCount}`}
+            </span>
+          </div>
+          <div class="w-full h-1 rounded-full bg-white/10 mt-1 overflow-hidden">
+            ${isActive ? '<div id="active-seat-timer-bar" class="h-full bg-amber-400 rounded-full transition-all duration-200" style="width:100%"></div>' : ''}
+          </div>
+        `;
+        playersBar.appendChild(chip);
+      });
+
+      // Center Arena vs Inline Private Reveal
+      const playView = document.getElementById('center-play-view');
+      const revealView = document.getElementById('center-reveal-view');
+
+      if (state.phase === 'REVEALING' && state.revealData) {
+        playView.classList.add('hidden');
+        revealView.classList.remove('hidden');
+        if (state.revealData.ts !== lastRevealTimestamp) {
+          lastRevealTimestamp = state.revealData.ts;
+          playSound('alarm');
+          renderInlineReveal(state.revealData);
+        }
       } else {
-        myHand.forEach((card, idx) => {
-          const selPos = selectedCardIds.indexOf(card.id);
-          const isSel = selPos !== -1;
-          const el = createCardElement(card, isSel ? 'selected' : '', isSel ? (selPos + 1) : null);
-          el.style.zIndex = String(idx + 1);
+        revealView.classList.add('hidden');
+        playView.classList.remove('hidden');
 
-          el.addEventListener('click', () => {
-            playSound('tap');
-            const pos = selectedCardIds.indexOf(card.id);
-            if (pos !== -1) selectedCardIds.splice(pos, 1);
-            else selectedCardIds.push(card.id);
-            renderMyHand();
-            if (currentPublicState) {
-              const ap = currentPublicState.players[currentPublicState.activeTurnIndex];
-              renderActionBar(currentPublicState, Boolean(ap && ap.id === myId && currentPublicState.phase === 'PLAYING'));
-            }
-          });
-          container.appendChild(el);
-        });
-      }
+        const claimLabel = document.getElementById('claim-rank-label');
+        const lastPlayEl = document.getElementById('claim-last-play');
+        const pileBadge = document.getElementById('pile-count-badge');
+        const pileStack = document.getElementById('pile-stack-visual');
 
-      document.getElementById('selected-count').textContent = String(selectedCardIds.length);
-      document.getElementById('my-card-count-badge').textContent = `${myHand.length} Card${myHand.length !== 1 ? 's' : ''}`;
-    }
-
-    /**
-     * ALWAYS-ACTIVE ACTION BAR (NEVER GRAYED OUT)
-     */
-    function renderActionBar(state, isMyTurn) {
-      const bar = document.getElementById('action-bar');
-      bar.innerHTML = '';
-
-      if (!isMyTurn) {
-        bar.className = 'grid grid-cols-1 mt-1';
-        const waitBox = document.createElement('div');
-        waitBox.className = 'py-3 rounded-xl bg-white/5 border border-white/5 text-slate-400 font-semibold text-xs text-center';
-        waitBox.textContent = 'Waiting for your turn · Tap cards anytime to pre-select';
-        bar.appendChild(waitBox);
-        return;
-      }
-
-      // CASE A: LEADING A NEW ROUND
-      if (state.declaredRank === null) {
-        if (myHand.length === 1) {
-          bar.className = 'grid grid-cols-2 gap-2 mt-1';
-          const btnPass = document.createElement('button');
-          btnPass.type = 'button';
-          btnPass.className = 'py-3 rounded-xl btn-neutral font-black text-xs uppercase';
-          btnPass.textContent = 'Pass Turn';
-          btnPass.addEventListener('click', () => {
-            playSound('tap');
-            sendToHost({ type: 'SKIP_LEAD', playerId: myId });
-          });
-
-          const btnPlayLast = document.createElement('button');
-          btnPlayLast.type = 'button';
-          btnPlayLast.className = 'py-3 rounded-xl btn-gold font-black text-xs uppercase';
-          btnPlayLast.textContent = 'Play Last Card';
-          btnPlayLast.addEventListener('click', () => {
-            selectedCardIds = [myHand[0].id];
-            renderMyHand();
-            openDeclareSheet();
-          });
-
-          bar.appendChild(btnPass);
-          bar.appendChild(btnPlayLast);
-          return;
+        if (state.declaredRank) {
+          claimLabel.textContent = `CLAIMING: ${RANK_NAMES[state.declaredRank].toUpperCase()} (${state.declaredRank})`;
+        } else {
+          claimLabel.textContent = 'NEW ROUND — LEAD 2+ CARDS';
         }
 
-        bar.className = 'grid grid-cols-1 mt-1';
-        const btnLead = document.createElement('button');
-        btnLead.type = 'button';
-        btnLead.className = 'py-3 rounded-xl btn-gold font-black text-xs uppercase tracking-wider';
-        btnLead.textContent = `Play & Declare (${selectedCardIds.length} Selected)`;
-        btnLead.addEventListener('click', () => {
-          if (selectedCardIds.length < 2) {
-            playSound('error');
-            shakeHandArea();
-            showToast('Select at least 2 cards to start a round!', 'error');
-            return;
-          }
-          openDeclareSheet();
-        });
-        bar.appendChild(btnLead);
-        return;
+        if (state.lastPlay) {
+          lastPlayEl.textContent = `${state.lastPlay.playerName} played ${state.lastPlay.count} ${RANK_NAMES[state.lastPlay.declaredRank]}`;
+        } else {
+          lastPlayEl.textContent = state.ticker || 'Select 2+ cards to lead';
+        }
+
+        pileBadge.textContent = state.pileCount;
+        if (state.pileCount !== lastPileCountRendered) {
+          if (state.pileCount > lastPileCountRendered) playSound('throw');
+          lastPileCountRendered = state.pileCount;
+        }
+
+        pileStack.innerHTML = '';
+        const visualLayers = Math.min(4, state.pileCount);
+        for (let i = 0; i < visualLayers; i++) {
+          const back = document.createElement('div');
+          back.className = 'card-back absolute inset-0';
+          back.style.transform = `translate(${i * 2 - 2}px, ${-i * 2}px) rotate(${(i - 1.5) * 4}deg)`;
+          pileStack.appendChild(back);
+        }
+        if (visualLayers === 0) {
+          pileStack.innerHTML = '<div class="w-full h-full rounded-lg border-2 border-dashed border-white/15 flex items-center justify-center text-white/20 text-lg font-black">♠</div>';
+        }
       }
 
-      // CASE B: ACTIVE ROUND — 3 ALWAYS-ENABLED BUTTONS
-      bar.className = 'grid grid-cols-3 gap-2 mt-1';
-
-      const btnAdd = document.createElement('button');
-      btnAdd.type = 'button';
-      btnAdd.className = 'py-3 px-1 rounded-xl btn-emerald font-black text-xs uppercase';
-      btnAdd.textContent = `Add (${selectedCardIds.length})`;
-      btnAdd.addEventListener('click', () => {
-        if (selectedCardIds.length < 1) {
-          playSound('error');
-          shakeHandArea();
-          showToast('Tap cards to select before adding!', 'error');
-          return;
-        }
-        playSound('throw');
-        sendToHost({ type: 'ADD', playerId: myId, cardIds: [...selectedCardIds] });
-        selectedCardIds = [];
-      });
-
-      const btnCheck = document.createElement('button');
-      btnCheck.type = 'button';
-      btnCheck.className = 'py-3 px-1 rounded-xl btn-danger font-black text-xs uppercase';
-      btnCheck.textContent = 'Check Bluff';
-      btnCheck.addEventListener('click', () => {
-        if (!state.lastPlay || state.lastPlay.playerId === myId) {
-          playSound('error');
-          showToast('No opponent throw to check!', 'error');
-          return;
-        }
-        playSound('alarm');
-        sendToHost({ type: 'CHECK', playerId: myId });
-        selectedCardIds = [];
-      });
-
-      const btnSkip = document.createElement('button');
-      btnSkip.type = 'button';
-      btnSkip.className = 'py-3 px-1 rounded-xl btn-neutral font-black text-xs uppercase';
-      btnSkip.textContent = 'Skip';
-      btnSkip.addEventListener('click', () => {
-        playSound('tap');
-        sendToHost({ type: 'SKIP', playerId: myId });
-        selectedCardIds = [];
-      });
-
-      bar.appendChild(btnAdd);
-      bar.appendChild(btnCheck);
-      bar.appendChild(btnSkip);
+      renderHand();
+      renderActionBar(state);
     }
 
     function renderInlineReveal(data) {
+      const privacyBadge = document.getElementById('reveal-privacy-badge');
       const badge = document.getElementById('reveal-badge');
       const title = document.getElementById('reveal-title');
       const sub = document.getElementById('reveal-subtitle');
       const cardsBox = document.getElementById('reveal-cards-container');
       const outcome = document.getElementById('reveal-outcome');
 
+      const isChecker = data.checkerId === myId;
+
+      if (isChecker) {
+        privacyBadge.textContent = '👁️ PRIVATE VIEW (Only you see these)';
+        privacyBadge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold mb-1 bg-amber-400/20 text-amber-300 border border-amber-400/40';
+      } else {
+        privacyBadge.textContent = `🔒 Cards hidden — Only ${data.checkerName} saw them`;
+        privacyBadge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold mb-1 bg-slate-800/90 text-slate-300 border border-white/15';
+      }
+
       if (data.wasLie) {
-        badge.textContent = '🚨 BLUFF CAUGHT';
+        badge.textContent = '🎭 BLUFF CAUGHT!';
         badge.className = 'inline-block px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest mb-1 bg-red-600 text-white';
         title.textContent = `${data.accusedName} was BLUFFING!`;
       } else {
-        badge.textContent = '✅ TRUTHFUL';
+        badge.textContent = '✅ IT WAS TRUTH!';
         badge.className = 'inline-block px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest mb-1 bg-emerald-600 text-white';
         title.textContent = `${data.accusedName} told the TRUTH!`;
       }
@@ -2177,40 +2068,198 @@
       outcome.textContent = data.resultText;
 
       cardsBox.innerHTML = '';
-      data.cards.forEach((c, idx) => {
-        const isMatch = c.rank === data.declaredRank;
-        const el = createCardElement(c, `reveal-card ${isMatch ? 'reveal-truth' : 'reveal-lie'}`, isMatch ? '✓' : '✕');
-        el.style.animationDelay = `${idx * 180}ms`;
-        const b = el.querySelector('.sel-badge');
-        if (b) {
-          b.style.background = isMatch ? '#10b981' : '#ef4444';
-          b.style.color = '#ffffff';
+      if (isChecker && data.cards && data.cards.length > 0) {
+        data.cards.forEach((c, idx) => {
+          const isMatch = c.rank === data.declaredRank;
+          const el = createCardElement(c, `reveal-card ${isMatch ? 'reveal-truth' : 'reveal-lie'}`, isMatch ? '✓' : '✕');
+          el.style.animationDelay = `${idx * 160}ms`;
+          const b = el.querySelector('.sel-badge');
+          if (b) {
+            b.style.background = isMatch ? '#10b981' : '#ef4444';
+            b.style.color = '#ffffff';
+          }
+          cardsBox.appendChild(el);
+          setTimeout(() => playSound('flip'), idx * 160 + 50);
+        });
+      } else {
+        const count = data.cardCount || (data.cards ? data.cards.length : 1);
+        for (let idx = 0; idx < count; idx++) {
+          const hiddenCard = document.createElement('div');
+          hiddenCard.className = 'reveal-hidden-card';
+          hiddenCard.style.animationDelay = `${idx * 110}ms`;
+          hiddenCard.textContent = '?';
+          cardsBox.appendChild(hiddenCard);
         }
-        cardsBox.appendChild(el);
-        setTimeout(() => playSound('flip'), idx * 180 + 60);
+      }
+    }
+
+    function getSortedHand() {
+      const copy = [...myHand];
+      if (sortMode === 'rank') {
+        copy.sort((a, b) => {
+          const rd = RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank);
+          return rd !== 0 ? rd : a.suit.localeCompare(b.suit);
+        });
+      } else {
+        copy.sort((a, b) => {
+          const sd = a.suit.localeCompare(b.suit);
+          return sd !== 0 ? sd : RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank);
+        });
+      }
+      return copy;
+    }
+
+    function renderHand() {
+      const container = document.getElementById('player-hand-container');
+      const sorted = getSortedHand();
+      document.getElementById('my-card-count-badge').textContent = `${sorted.length} Card${sorted.length === 1 ? '' : 's'}`;
+      document.getElementById('selected-count').textContent = selectedCardIds.length;
+      document.getElementById('btn-sort-toggle').textContent = sortMode === 'rank' ? 'Sort: Rank' : 'Sort: Suit';
+
+      let overlap = -18;
+      if (sorted.length > 20) overlap = -34;
+      else if (sorted.length > 13) overlap = -28;
+      else if (sorted.length > 8) overlap = -22;
+      container.style.setProperty('--card-overlap', `${overlap}px`);
+
+      container.innerHTML = '';
+      if (sorted.length === 0) {
+        container.innerHTML = '<div class="w-full text-center text-xs text-emerald-300/70 font-semibold py-5">Your hand is empty!</div>';
+        return;
+      }
+
+      sorted.forEach(card => {
+        const selIndex = selectedCardIds.indexOf(card.id);
+        const isSel = selIndex !== -1;
+        const el = createCardElement(card, isSel ? 'selected' : '', isSel ? String(selIndex + 1) : null);
+        el.addEventListener('click', () => {
+          playSound('tap');
+          if (isSel) {
+            selectedCardIds = selectedCardIds.filter(id => id !== card.id);
+          } else {
+            selectedCardIds.push(card.id);
+          }
+          renderHand();
+          if (currentPublicState) renderActionBar(currentPublicState);
+        });
+        container.appendChild(el);
       });
     }
 
-    function renderGameOverModal(state) {
-      document.getElementById('gameover-reason').textContent = state.gameOverReason || 'Match finished!';
-      const list = document.getElementById('gameover-standings');
-      list.innerHTML = '';
+    /* GUARANTEED VISIBLE, ALWAYS-ENABLED ACTION BAR ABOVE HAND */
+    function renderActionBar(state) {
+      const bar = document.getElementById('action-bar');
+      bar.innerHTML = '';
+
+      const me = state.players.find(p => p.id === myId);
+      const activeP = state.players[state.activeTurnIndex];
+      const isMyTurn = state.phase === 'PLAYING' && activeP && activeP.id === myId;
+
+      if (!isMyTurn) {
+        bar.className = 'grid grid-cols-1 min-h-[44px]';
+        const pill = document.createElement('div');
+        pill.className = 'w-full h-[44px] rounded-xl bg-slate-900/90 border border-white/10 flex items-center justify-center text-xs font-bold text-slate-300';
+        if (state.phase === 'REVEALING') {
+          pill.textContent = '👀 Revealing bluff result...';
+        } else if (me && me.finishedRank !== null) {
+          pill.textContent = `🏆 You finished #${me.finishedRank}! Watching table...`;
+        } else {
+          pill.textContent = activeP ? `⏳ Waiting for ${activeP.name}'s turn...` : '⏳ Waiting...';
+        }
+        bar.appendChild(pill);
+        return;
+      }
+
+      const isNewRound = state.declaredRank === null;
+      const selCount = selectedCardIds.length;
+      const unfinished = state.players.filter(p => p.finishedRank === null);
+      const lastThrower = state.lastPlay ? state.players.find(p => p.id === state.lastPlay.playerId) : null;
+      const isSkipForfeit = unfinished.length === 2 && lastThrower && lastThrower.id !== myId && lastThrower.cardCount === 0;
+
+      if (isNewRound) {
+        bar.className = 'grid grid-cols-1 min-h-[44px]';
+        const leadBtn = document.createElement('button');
+        leadBtn.type = 'button';
+        leadBtn.className = 'w-full h-[44px] rounded-xl btn-gold font-black text-xs uppercase tracking-wider flex items-center justify-center';
+        leadBtn.textContent = `Play & Declare (${selCount})`;
+        leadBtn.addEventListener('click', () => {
+          const minNeeded = myHand.length >= 2 ? 2 : 1;
+          if (selectedCardIds.length < minNeeded) {
+            playSound('error');
+            shakeHandArea();
+            showToast(minNeeded === 2 ? 'Select at least 2 cards to start a round!' : 'Tap a card below to select!', 'error');
+            return;
+          }
+          playSound('tap');
+          openDeclareSheet();
+        });
+        bar.appendChild(leadBtn);
+      } else {
+        bar.className = 'grid grid-cols-3 gap-2 min-h-[44px]';
+
+        // 1. ADD (Always enabled)
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'h-[44px] rounded-xl btn-emerald font-black text-xs uppercase tracking-wide flex items-center justify-center';
+        addBtn.textContent = `Add (${selCount})`;
+        addBtn.addEventListener('click', () => {
+          if (selectedCardIds.length < 1) {
+            playSound('error');
+            shakeHandArea();
+            showToast('Tap cards below to select!', 'error');
+            return;
+          }
+          playSound('throw');
+          sendToHost({ type: 'PLAY_CARDS', playerId: myId, cardIds: [...selectedCardIds], declaredRank: state.declaredRank });
+          selectedCardIds = [];
+        });
+        bar.appendChild(addBtn);
+
+        // 2. CHECK BLUFF (Always visible & enabled during active round)
+        const checkBtn = document.createElement('button');
+        checkBtn.type = 'button';
+        checkBtn.className = 'h-[44px] rounded-xl btn-danger font-black text-xs uppercase tracking-wide flex items-center justify-center';
+        checkBtn.textContent = 'Check Bluff';
+        checkBtn.addEventListener('click', () => {
+          playSound('tap');
+          sendToHost({ type: 'CHECK_BLUFF', playerId: myId });
+        });
+        bar.appendChild(checkBtn);
+
+        // 3. SKIP (Always enabled)
+        const skipBtn = document.createElement('button');
+        skipBtn.type = 'button';
+        skipBtn.className = `h-[44px] rounded-xl font-black text-xs uppercase tracking-wide flex items-center justify-center ${
+          isSkipForfeit ? 'bg-red-950 border border-red-400/70 text-red-200' : 'btn-neutral'
+        }`;
+        skipBtn.textContent = isSkipForfeit ? 'Skip (Forfeit)' : 'Skip';
+        skipBtn.addEventListener('click', () => {
+          playSound('tap');
+          sendToHost({ type: 'SKIP', playerId: myId });
+        });
+        bar.appendChild(skipBtn);
+      }
+    }
+
+    function renderGameOver(state) {
+      playSound('win');
+      document.getElementById('gameover-reason').textContent = state.gameOverReason || 'Match complete!';
+      const box = document.getElementById('gameover-standings');
+      box.innerHTML = '';
 
       const medals = ['🥇', '🥈', '🥉'];
-      state.finishOrder.forEach((item, idx) => {
-        const medal = medals[idx] || `#${item.rank}`;
+      (state.finishOrder || []).forEach((f, i) => {
         const row = document.createElement('div');
-        row.className = 'flex items-center justify-between px-3.5 py-2 rounded-xl bg-emerald-950/80 border border-emerald-400/30';
-        row.innerHTML = `<span class="font-bold text-xs text-white">${medal} ${item.name}</span><span class="text-[10px] font-black text-amber-300 uppercase">Rank #${item.rank}</span>`;
-        list.appendChild(row);
+        row.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-950/75 border border-emerald-400/30';
+        row.innerHTML = `<span class="text-xs font-bold text-white">${medals[i] || `#${f.rank}`} ${f.name}</span><span class="text-[10px] font-black text-emerald-300 uppercase">Finished #${f.rank}</span>`;
+        box.appendChild(row);
       });
 
       if (state.loser) {
-        const cardNote = typeof state.loser.cardCount === 'number' ? ` (${state.loser.cardCount} cards)` : '';
         const row = document.createElement('div');
-        row.className = 'flex items-center justify-between px-3.5 py-2 rounded-xl bg-red-950/70 border border-red-500/30';
-        row.innerHTML = `<span class="font-bold text-xs text-red-200">💀 ${state.loser.name}${cardNote}</span><span class="text-[10px] font-black text-red-400 uppercase">Loser</span>`;
-        list.appendChild(row);
+        row.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-red-950/75 border border-red-400/35';
+        row.innerHTML = `<span class="text-xs font-bold text-white">💀 ${state.loser.name}</span><span class="text-[10px] font-black text-red-300 uppercase">Loser (${state.loser.cardsLeft} left)</span>`;
+        box.appendChild(row);
       }
 
       document.getElementById('btn-play-again').classList.toggle('hidden', !isHost);
@@ -2218,12 +2267,14 @@
     }
 
     /* ============================================================
-       7. DECLARE CLAIM BOTTOM SHEET (WITH LIVE MINI PREVIEWS)
+       7. DECLARE CLAIM BOTTOM SHEET (WITH MINI CARD PREVIEWS)
     ============================================================ */
     function openDeclareSheet() {
-      playSound('tap');
-      pendingDeclaredRank = null;
-      renderDeclareSheetContents();
+      const selectedCards = myHand.filter(c => selectedCardIds.includes(c.id));
+      if (selectedCards.length === 0) return;
+
+      pendingDeclaredRank = selectedCards[0].rank;
+      renderDeclareSheetContent();
       document.getElementById('sheet-declare-backdrop').classList.remove('hidden');
     }
 
@@ -2231,164 +2282,152 @@
       document.getElementById('sheet-declare-backdrop').classList.add('hidden');
     }
 
-    function renderDeclareSheetContents() {
+    function renderDeclareSheetContent() {
       const selectedCards = selectedCardIds
         .map(id => myHand.find(c => c.id === id))
         .filter(Boolean);
 
-      const minReq = myHand.length >= 2 ? 2 : 1;
-      if (selectedCards.length < minReq) {
+      const minNeeded = myHand.length >= 2 ? 2 : 1;
+      if (selectedCards.length < minNeeded) {
         closeDeclareSheet();
+        showToast(`Need at least ${minNeeded} cards selected.`, 'info');
         return;
       }
 
-      // 1. Mini Visual Previews
+      // 1. Mini Visual Card Previews
       const miniBox = document.getElementById('declare-mini-cards');
       miniBox.innerHTML = '';
       selectedCards.forEach(c => {
         const chip = document.createElement('div');
         chip.className = `mini-card ${c.color === 'red' ? 'card-red' : 'card-black'}`;
-
-        const txt = document.createElement('span');
-        txt.textContent = `${c.rank}${c.suit}`;
+        chip.innerHTML = `<span>${c.rank}${c.suit}</span>`;
         const rem = document.createElement('button');
         rem.type = 'button';
         rem.className = 'mini-card-remove';
         rem.textContent = '×';
-        rem.addEventListener('click', (e) => {
-          e.stopPropagation();
+        rem.addEventListener('click', () => {
           playSound('tap');
           selectedCardIds = selectedCardIds.filter(id => id !== c.id);
-          renderMyHand();
-          if (currentPublicState) {
-            const ap = currentPublicState.players[currentPublicState.activeTurnIndex];
-            renderActionBar(currentPublicState, Boolean(ap && ap.id === myId && currentPublicState.phase === 'PLAYING'));
-          }
-          renderDeclareSheetContents();
+          renderHand();
+          if (currentPublicState) renderActionBar(currentPublicState);
+          renderDeclareSheetContent();
         });
-
-        chip.appendChild(txt);
         chip.appendChild(rem);
         miniBox.appendChild(chip);
       });
 
-      // 2. 13-Rank Grid
+      // 2. 13-Rank Grid with Truth Dot
       const grid = document.getElementById('rank-grid');
       grid.innerHTML = '';
       RANKS.forEach(r => {
-        const allMatch = selectedCards.every(c => c.rank === r);
-        const isSel = pendingDeclaredRank === r;
+        const isTruthRank = selectedCards.every(c => c.rank === r);
+        const isSelected = pendingDeclaredRank === r;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = isSel
-          ? 'relative py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-sm shadow-lg transition'
-          : 'relative py-2.5 rounded-xl bg-slate-900 border border-white/10 text-white font-bold text-sm active:scale-95 transition';
+        btn.className = `relative py-2.5 rounded-xl font-black text-sm border transition active:scale-95 ${
+          isSelected
+            ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-lg'
+            : 'bg-slate-900 text-white border-white/10'
+        }`;
         btn.textContent = r;
-
-        if (allMatch) {
+        if (isTruthRank) {
           const dot = document.createElement('span');
-          dot.className = `absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${isSel ? 'bg-slate-950' : 'bg-emerald-400'}`;
+          dot.className = 'absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400';
           btn.appendChild(dot);
         }
-
         btn.addEventListener('click', () => {
           playSound('tap');
           pendingDeclaredRank = r;
-          renderDeclareSheetContents();
+          renderDeclareSheetContent();
         });
         grid.appendChild(btn);
       });
 
-      // 3. Live Private Summary
-      const previewEl = document.getElementById('claim-preview-text');
-      const badgeEl = document.getElementById('claim-honesty-badge');
-      if (!pendingDeclaredRank) {
-        previewEl.textContent = `Pick a rank for ${selectedCards.length} card${selectedCards.length > 1 ? 's' : ''}`;
-        badgeEl.classList.add('hidden');
-      } else {
-        previewEl.textContent = `Claiming: ${selectedCards.length} × ${RANK_NAMES[pendingDeclaredRank]}`;
+      // 3. Live Private Honesty Indicator
+      const preview = document.getElementById('claim-preview-text');
+      const badge = document.getElementById('claim-honesty-badge');
+      if (pendingDeclaredRank) {
         const isTruth = selectedCards.every(c => c.rank === pendingDeclaredRank);
-        badgeEl.classList.remove('hidden');
+        preview.textContent = `Claiming: ${selectedCards.length} ${RANK_NAMES[pendingDeclaredRank]}`;
+        badge.classList.remove('hidden');
         if (isTruth) {
-          badgeEl.textContent = '✅ TRUTH';
-          badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
+          badge.textContent = '✅ TRUTH';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
         } else {
-          badgeEl.textContent = '🎭 BLUFF!';
-          badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-400/40';
+          badge.textContent = '🎭 BLUFF!';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-red-500/20 text-red-300 border border-red-400/40';
         }
       }
     }
 
     /* ============================================================
-       8. SESSION RESTORE & ALL EVENT BINDINGS
+       8. NAVIGATION & EVENT BINDING
     ============================================================ */
-    function leaveRoomToHome(wipeSaved = true) {
+    function leaveRoomToHome(wipeSession = true) {
+      stopHostTurnTimer();
+      stopClientTimerLoop();
       clearTimeout(botTimer);
       clearTimeout(revealTimer);
-      stopHostTimerWatchdog();
-      stopClientTimerLoop();
-      if (mqttClient) { try { mqttClient.end(true); } catch (e) {} }
+      clearTimeout(connectWatchdog);
+      if (mqttClient) {
+        try { mqttClient.end(true); } catch (e) {}
+        mqttClient = null;
+      }
+      if (wipeSession) clearSession();
+      isHost = false;
       hostState = null;
-      currentPublicState = null;
+      currentRoom = '';
       selectedCardIds = [];
-      if (wipeSaved) clearSession();
-      document.getElementById('modal-gameover').classList.add('hidden');
-      document.getElementById('modal-menu').classList.add('hidden');
       closeDeclareSheet();
-      switchView('view-home');
+      document.getElementById('modal-menu').classList.add('hidden');
+      document.getElementById('modal-gameover').classList.add('hidden');
+      showView('view-home');
       refreshRejoinBanner();
     }
 
     function refreshRejoinBanner() {
-      const sess = loadSavedSession();
+      const saved = loadSavedSession();
       const banner = document.getElementById('rejoin-banner');
-      if (sess && sess.roomCode && sess.playerName) {
-        document.getElementById('rejoin-banner-info').textContent =
-          `Room ${sess.roomCode} · ${sess.playerName} (${sess.isHost ? 'Host' : 'Player'})`;
+      if (saved && saved.roomCode && saved.playerName) {
+        document.getElementById('rejoin-banner-info').textContent = `Room ${saved.roomCode} · ${saved.playerName} (${saved.isHost ? 'Host' : 'Player'})`;
         banner.classList.remove('hidden');
       } else {
         banner.classList.add('hidden');
       }
     }
 
-    function performRejoin(sess) {
-      if (!sess) return;
-      myName = sess.playerName;
-      myId = sess.playerId || ('P_' + uid(6));
-      currentRoom = sess.roomCode;
-      isHost = Boolean(sess.isHost);
+    function attemptRejoin(saved) {
+      if (!saved) return;
+      myName = saved.playerName;
+      myId = saved.playerId || ('P_' + uid(6));
+      currentRoom = saved.roomCode;
+      isHost = !!saved.isHost;
+      document.getElementById('input-name').value = myName;
 
       if (isHost) {
-        const savedHost = loadSavedHostState();
-        if (savedHost && savedHost.roomCode === currentRoom && savedHost.phase !== 'GAMEOVER') {
-          hostState = savedHost;
-          const hostP = hostState.players.find(p => p.isHost);
-          if (hostP) hostP.id = myId;
+        const restored = loadSavedHostState();
+        if (restored && restored.roomCode === currentRoom) {
+          hostState = restored;
+          if (hostState.phase === 'REVEALING') {
+            hostState.phase = 'PLAYING';
+            hostState.revealData = null;
+          }
           if (hostState.phase === 'PLAYING') {
-            if (!hostState.turnEndsAt || hostState.turnEndsAt < Date.now() + 8000) {
-              hostState.turnEndsAt = Date.now() + Math.min(hostState.turnDurationSec * 1000, 15000);
-            }
-            startHostTimerWatchdog();
+            startHostTurnTimer();
+            scheduleBotIfNeeded();
           }
           broadcastFromHost();
-          scheduleBotIfNeeded();
-          connectMQTT(currentRoom, () => {
-            showToast(`Restored Room ${currentRoom}!`, 'success');
-            broadcastFromHost();
-          });
+          connectMQTT(currentRoom, () => broadcastFromHost());
+          showToast(`Restored Room ${currentRoom}!`, 'success');
           return;
         }
-        clearSession();
-        refreshRejoinBanner();
-        showToast('Saved host session expired.', 'error');
-        return;
+        isHost = false;
       }
 
-      switchView('view-lobby');
+      showView('view-lobby');
       document.getElementById('lobby-room-code').textContent = currentRoom;
       connectMQTT(currentRoom, () => {
         sendToHost({ type: 'JOIN', playerId: myId, name: myName });
-        showToast(`Rejoining ${currentRoom} as ${myName}...`, 'info');
       });
     }
 
@@ -2403,22 +2442,22 @@
 
     document.getElementById('tab-join').addEventListener('click', () => {
       playSound('tap');
-      document.getElementById('tab-join').className = 'py-2 rounded-lg text-xs font-extrabold transition bg-amber-400 text-slate-950 shadow';
+      document.getElementById('tab-join').className = 'py-2 rounded-lg text-xs font-extrabold transition bg-emerald-400 text-slate-950 shadow';
       document.getElementById('tab-create').className = 'py-2 rounded-lg text-xs font-extrabold transition text-slate-400';
       document.getElementById('panel-join').classList.remove('hidden');
       document.getElementById('panel-create').classList.add('hidden');
     });
 
-    // Home Deck & Timer Selectors
+    // Home Decks & Timer
     document.querySelectorAll('.home-deck-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         playSound('tap');
         homeSelectedDecks = Number(btn.dataset.homeDecks);
         document.querySelectorAll('.home-deck-btn').forEach(b => {
           const active = Number(b.dataset.homeDecks) === homeSelectedDecks;
-          b.className = active
-            ? 'home-deck-btn py-2 rounded-xl font-bold text-xs border transition bg-amber-400/20 text-amber-300 border-amber-400'
-            : 'home-deck-btn py-2 rounded-xl font-bold text-xs border transition bg-slate-900/80 text-slate-400 border-white/10';
+          b.className = `home-deck-btn py-2 rounded-xl font-bold text-xs border transition ${
+            active ? 'bg-amber-400/20 text-amber-300 border-amber-400' : 'bg-slate-900/80 text-slate-400 border-white/10'
+          }`;
         });
       });
     });
@@ -2429,18 +2468,53 @@
         homeSelectedTimer = Number(btn.dataset.homeTimer);
         document.querySelectorAll('.home-timer-btn').forEach(b => {
           const active = Number(b.dataset.homeTimer) === homeSelectedTimer;
-          b.className = active
-            ? 'home-timer-btn py-2 rounded-xl font-bold text-xs border transition bg-amber-400/20 text-amber-300 border-amber-400'
-            : 'home-timer-btn py-2 rounded-xl font-bold text-xs border transition bg-slate-900/80 text-slate-400 border-white/10';
+          b.className = `home-timer-btn py-2 rounded-xl font-bold text-xs border transition ${
+            active ? 'bg-amber-400/20 text-amber-300 border-amber-400' : 'bg-slate-900/80 text-slate-400 border-white/10'
+          }`;
         });
+      });
+    });
+
+    // Create Room
+    document.getElementById('btn-create-room').addEventListener('click', () => {
+      playSound('tap');
+      myName = document.getElementById('input-name').value.trim() || 'Player 1';
+      isHost = true;
+      currentRoom = uid(5);
+      saveSession();
+      showView('view-lobby');
+      initHostRoom(currentRoom, myName, homeSelectedDecks, homeSelectedTimer);
+      connectMQTT(currentRoom, () => broadcastFromHost());
+    });
+
+    // Join Room
+    document.getElementById('btn-join-room').addEventListener('click', () => {
+      playSound('tap');
+      myName = document.getElementById('input-name').value.trim() || 'Guest';
+      const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+      if (code.length < 4) {
+        playSound('error');
+        showToast('Enter a valid 5-character Room Code!', 'error');
+        return;
+      }
+      const saved = loadSavedSession();
+      if (saved && saved.roomCode === code && saved.playerName.toLowerCase() === myName.toLowerCase() && !saved.isHost) {
+        myId = saved.playerId;
+      }
+      isHost = false;
+      currentRoom = code;
+      saveSession();
+      showView('view-lobby');
+      document.getElementById('lobby-room-code').textContent = code;
+      connectMQTT(code, () => {
+        sendToHost({ type: 'JOIN', playerId: myId, name: myName });
       });
     });
 
     // Rejoin Banner
     document.getElementById('btn-quick-rejoin').addEventListener('click', () => {
       playSound('tap');
-      const sess = loadSavedSession();
-      if (sess) performRejoin(sess);
+      attemptRejoin(loadSavedSession());
     });
     document.getElementById('btn-dismiss-rejoin').addEventListener('click', () => {
       playSound('tap');
@@ -2448,194 +2522,128 @@
       refreshRejoinBanner();
     });
 
-    // Create & Join Room
-    document.getElementById('btn-create-room').addEventListener('click', () => {
-      const name = document.getElementById('input-name').value.trim();
-      if (!name) { playSound('error'); showToast('Enter your name first!', 'error'); return; }
-      playSound('tap');
-      myName = name;
-      myId = 'P_' + uid(6);
-      isHost = true;
-      currentRoom = uid(5);
-      switchView('view-lobby');
-      initHostRoom(currentRoom, homeSelectedDecks, homeSelectedTimer);
-      connectMQTT(currentRoom, () => showToast(`Room ${currentRoom} is live!`, 'success'));
-    });
-
-    document.getElementById('btn-join-room').addEventListener('click', () => {
-      const name = document.getElementById('input-name').value.trim();
-      const code = document.getElementById('input-room-code').value.trim().toUpperCase();
-      if (!name) { playSound('error'); showToast('Enter your name first!', 'error'); return; }
-      if (code.length < 4) { playSound('error'); showToast('Enter a valid 5-char code!', 'error'); return; }
-      playSound('tap');
-      myName = name;
-      myId = 'P_' + uid(6);
-      isHost = false;
-      currentRoom = code;
-      saveSession();
-      switchView('view-lobby');
-      document.getElementById('lobby-room-code').textContent = code;
-      connectMQTT(currentRoom, () => {
-        sendToHost({ type: 'JOIN', playerId: myId, name: myName });
-        showToast(`Joining ${code}...`, 'info');
-      });
-    });
-
     // Lobby Controls
+    document.getElementById('btn-leave-lobby').addEventListener('click', () => {
+      playSound('tap');
+      leaveRoomToHome(true);
+    });
     document.getElementById('lobby-room-code').addEventListener('click', () => copyTextToClipboard(currentRoom));
     document.getElementById('btn-copy-code').addEventListener('click', () => copyTextToClipboard(currentRoom));
-    document.getElementById('game-room-badge').addEventListener('click', () => copyTextToClipboard(currentRoom));
-
     document.getElementById('btn-whatsapp-share').addEventListener('click', () => {
-      const baseUrl = window.location.origin + window.location.pathname;
-      const inviteUrl = `${baseUrl}?room=${currentRoom}`;
-      const text = `Join my BLUFF Card Game! ♠️🃏\nRoom Code: *${currentRoom}*\nPlay: ${inviteUrl}`;
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+      const shareUrl = `${window.location.origin}${window.location.pathname}?room=${currentRoom}`;
+      const text = encodeURIComponent(`🃏 Join my BLUFF (420) table!\n\nRoom Code: *${currentRoom}*\nPlay here: ${shareUrl}`);
+      window.open(`https://wa.me/?text=${text}`, '_blank');
     });
 
     document.querySelectorAll('.deck-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        if (!isHost || !hostState) return;
         playSound('tap');
-        hostState.deckCount = Number(btn.dataset.decks);
-        broadcastFromHost();
+        sendToHost({ type: 'SET_DECKS', playerId: myId, deckCount: Number(btn.dataset.decks) });
       });
     });
-
     document.querySelectorAll('.timer-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        if (!isHost || !hostState) return;
         playSound('tap');
-        hostState.turnDurationSec = Number(btn.dataset.timer);
-        broadcastFromHost();
+        sendToHost({ type: 'SET_TIMER', playerId: myId, turnDurationSec: Number(btn.dataset.timer) });
       });
     });
-
     document.getElementById('btn-add-bot').addEventListener('click', () => {
-      if (!isHost || !hostState) return;
       playSound('tap');
-      const botNames = ['Bot Bilal', 'Bot Usman', 'Bot Sara', 'Bot Hamza', 'Bot Ayesha', 'Bot Saad', 'Bot Tariq', 'Bot Hina'];
-      const used = new Set(hostState.players.map(p => p.name));
-      const name = botNames.find(n => !used.has(n)) || `Bot ${hostState.players.length + 1}`;
-      hostState.players.push({
-        id: 'BOT_' + uid(5),
-        name,
-        isHost: false,
-        isBot: true,
-        hand: [],
-        finishedRank: null,
-        speech: null
-      });
-      broadcastFromHost();
+      sendToHost({ type: 'ADD_BOT', playerId: myId });
+    });
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+      playSound('tap');
+      sendToHost({ type: 'START_GAME', playerId: myId });
     });
 
-    document.getElementById('btn-start-game').addEventListener('click', () => { playSound('tap'); startNewGame(); });
-    document.getElementById('btn-leave-lobby').addEventListener('click', () => leaveRoomToHome(true));
-    document.getElementById('btn-play-again').addEventListener('click', () => { playSound('tap'); startNewGame(); });
-    document.getElementById('btn-back-home').addEventListener('click', () => leaveRoomToHome(true));
-
-    // Sound & Menu
+    // Game Top Bar & Hand Controls
+    document.getElementById('game-room-badge').addEventListener('click', () => copyTextToClipboard(currentRoom));
     document.getElementById('btn-sound-toggle').addEventListener('click', () => {
       soundMuted = !soundMuted;
       document.getElementById('btn-sound-toggle').textContent = soundMuted ? '🔇' : '🔊';
       if (!soundMuted) playSound('tap');
     });
-
-    document.getElementById('btn-game-menu').addEventListener('click', () => {
+    document.getElementById('btn-sort-toggle').addEventListener('click', () => {
       playSound('tap');
-      document.getElementById('modal-menu').classList.remove('hidden');
+      sortMode = sortMode === 'rank' ? 'suit' : 'rank';
+      renderHand();
     });
-    document.getElementById('btn-close-menu').addEventListener('click', () => {
-      document.getElementById('modal-menu').classList.add('hidden');
-    });
-    document.getElementById('btn-menu-rules').addEventListener('click', () => {
-      document.getElementById('modal-menu').classList.add('hidden');
-      document.getElementById('modal-rules').classList.remove('hidden');
-    });
-    document.getElementById('btn-menu-copy').addEventListener('click', () => {
-      document.getElementById('modal-menu').classList.add('hidden');
-      copyTextToClipboard(currentRoom);
-    });
-    document.getElementById('btn-menu-leave').addEventListener('click', () => {
-      document.getElementById('modal-menu').classList.add('hidden');
-      leaveRoomToHome(true);
-    });
-
-    // Rules Modal
-    document.getElementById('btn-home-rules').addEventListener('click', () => {
+    document.getElementById('btn-clear-sel').addEventListener('click', () => {
       playSound('tap');
-      document.getElementById('modal-rules').classList.remove('hidden');
-    });
-    document.getElementById('btn-close-rules-x').addEventListener('click', () => {
-      document.getElementById('modal-rules').classList.add('hidden');
-    });
-    document.getElementById('btn-close-rules-ok').addEventListener('click', () => {
-      document.getElementById('modal-rules').classList.add('hidden');
+      selectedCardIds = [];
+      renderHand();
+      if (currentPublicState) renderActionBar(currentPublicState);
     });
 
-    // Declare Sheet Buttons
-    document.getElementById('btn-declare-close-top').addEventListener('click', closeDeclareSheet);
-    document.getElementById('btn-cancel-declare').addEventListener('click', closeDeclareSheet);
+    // Declare Sheet Controls
+    document.getElementById('btn-declare-close-top').addEventListener('click', () => {
+      playSound('tap');
+      closeDeclareSheet();
+    });
+    document.getElementById('btn-cancel-declare').addEventListener('click', () => {
+      playSound('tap');
+      closeDeclareSheet();
+    });
     document.getElementById('sheet-declare-backdrop').addEventListener('click', (e) => {
       if (e.target.id === 'sheet-declare-backdrop') closeDeclareSheet();
     });
     document.getElementById('btn-confirm-declare').addEventListener('click', () => {
       if (!pendingDeclaredRank) {
         playSound('error');
-        showToast('Pick a rank (A–K) first!', 'error');
+        showToast('Pick a rank to declare!', 'error');
         return;
       }
       playSound('throw');
       closeDeclareSheet();
       sendToHost({
-        type: 'PLAY_NEW',
+        type: 'PLAY_CARDS',
         playerId: myId,
         cardIds: [...selectedCardIds],
         declaredRank: pendingDeclaredRank
       });
       selectedCardIds = [];
-      pendingDeclaredRank = null;
     });
 
-    // Hand Sort & Clear
-    document.getElementById('btn-sort-toggle').addEventListener('click', () => {
+    // Menu, Rules & Game Over Modals
+    document.getElementById('btn-game-menu').addEventListener('click', () => {
       playSound('tap');
-      sortMode = sortMode === 'rank' ? 'suit' : 'rank';
-      document.getElementById('btn-sort-toggle').textContent = sortMode === 'rank' ? 'Sort: Rank' : 'Sort: Suit';
-      sortHandInPlace();
-      renderMyHand();
+      document.getElementById('modal-menu').classList.remove('hidden');
     });
+    document.getElementById('btn-close-menu').addEventListener('click', () => document.getElementById('modal-menu').classList.add('hidden'));
+    document.getElementById('btn-menu-rules').addEventListener('click', () => {
+      document.getElementById('modal-menu').classList.add('hidden');
+      document.getElementById('modal-rules').classList.remove('hidden');
+    });
+    document.getElementById('btn-menu-copy').addEventListener('click', () => {
+      copyTextToClipboard(currentRoom);
+      document.getElementById('modal-menu').classList.add('hidden');
+    });
+    document.getElementById('btn-menu-leave').addEventListener('click', () => leaveRoomToHome(true));
 
-    document.getElementById('btn-clear-sel').addEventListener('click', () => {
+    document.getElementById('btn-home-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.remove('hidden'));
+    document.getElementById('btn-close-rules-x').addEventListener('click', () => document.getElementById('modal-rules').classList.add('hidden'));
+    document.getElementById('btn-close-rules-ok').addEventListener('click', () => document.getElementById('modal-rules').classList.add('hidden'));
+
+    document.getElementById('btn-play-again').addEventListener('click', () => {
       playSound('tap');
-      selectedCardIds = [];
-      renderMyHand();
-      if (currentPublicState) {
-        const ap = currentPublicState.players[currentPublicState.activeTurnIndex];
-        renderActionBar(currentPublicState, Boolean(ap && ap.id === myId && currentPublicState.phase === 'PLAYING'));
-      }
+      sendToHost({ type: 'RETURN_LOBBY', playerId: myId });
     });
+    document.getElementById('btn-back-home').addEventListener('click', () => leaveRoomToHome(true));
 
-    // Boot
+    // Auto-fill Room Code from ?room= URL param + Auto-Restore Host
     const params = new URLSearchParams(window.location.search);
-    const roomParam = params.get('room');
-    if (roomParam) {
-      document.getElementById('input-room-code').value = roomParam.toUpperCase().slice(0, 5);
+    const urlRoom = params.get('room');
+    if (urlRoom) {
+      document.getElementById('input-room-code').value = urlRoom.toUpperCase().slice(0, 5);
       document.getElementById('tab-join').click();
-    }
-
-    const sess = loadSavedSession();
-    if (sess) {
-      document.getElementById('input-name').value = sess.playerName || '';
-      if (sess.isHost) {
-        const savedHost = loadSavedHostState();
-        if (savedHost && savedHost.roomCode === sess.roomCode && savedHost.phase !== 'GAMEOVER') {
-          performRejoin(sess);
-          return;
-        }
+    } else {
+      const saved = loadSavedSession();
+      if (saved && saved.isHost && loadSavedHostState()) {
+        attemptRejoin(saved);
+      } else {
+        refreshRejoinBanner();
       }
     }
-    refreshRejoinBanner();
   });
   </script>
 </body>
