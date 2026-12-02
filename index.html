@@ -2352,4 +2352,172 @@
     });
 
     document.querySelectorAll('.home-timer-btn').forEach(btn => {
-    
+      btn.onclick = () => {
+        playSound('tap');
+        homeSelectedTimer = Number(btn.dataset.homeTimer);
+        document.querySelectorAll('.home-timer-btn').forEach(b => {
+          const active = Number(b.dataset.homeTimer) === homeSelectedTimer;
+          b.className = active
+            ? 'home-timer-btn py-2 rounded-xl font-bold text-xs border transition bg-amber-400/20 text-amber-300 border-amber-400'
+            : 'home-timer-btn py-2 rounded-xl font-bold text-xs border transition bg-slate-900/80 text-slate-400 border-white/10';
+        });
+      };
+    });
+
+    // Rejoin & Dismiss
+    document.getElementById('btn-quick-rejoin').onclick = () => {
+      playSound('tap');
+      const sess = loadSavedSession();
+      if (sess) performRejoin(sess);
+    };
+    document.getElementById('btn-dismiss-rejoin').onclick = () => {
+      playSound('tap');
+      clearSession();
+      refreshRejoinBanner();
+    };
+
+    // Create & Join
+    document.getElementById('btn-create-room').onclick = () => {
+      const name = document.getElementById('input-name').value.trim();
+      if (!name) { playSound('error'); return showToast('Enter your name first!', 'error'); }
+      playSound('tap');
+      myName = name;
+      myId = 'P_' + uid(6);
+      isHost = true;
+      currentRoom = uid(5);
+      switchView('view-lobby');
+      initHostRoom(currentRoom, homeSelectedDecks, homeSelectedTimer);
+      connectMQTT(currentRoom, () => showToast(`Room ${currentRoom} is live!`, 'success'));
+    };
+
+    document.getElementById('btn-join-room').onclick = () => {
+      const name = document.getElementById('input-name').value.trim();
+      const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+      if (!name) { playSound('error'); return showToast('Enter your name first!', 'error'); }
+      if (code.length < 4) { playSound('error'); return showToast('Enter a valid 5-letter code!', 'error'); }
+      playSound('tap');
+      myName = name;
+      myId = 'P_' + uid(6);
+      isHost = false;
+      currentRoom = code;
+      saveSession();
+      switchView('view-lobby');
+      document.getElementById('lobby-room-code').textContent = code;
+      connectMQTT(currentRoom, () => {
+        sendToHost({ type: 'JOIN', playerId: myId, name: myName });
+        showToast(`Joining ${code}...`, 'info');
+      });
+    };
+
+    // Lobby Controls
+    document.getElementById('lobby-room-code').onclick = () => copyTextToClipboard(currentRoom);
+    document.getElementById('btn-copy-code').onclick = () => copyTextToClipboard(currentRoom);
+    document.getElementById('game-room-badge').onclick = () => copyTextToClipboard(currentRoom);
+
+    document.getElementById('btn-whatsapp-share').onclick = () => {
+      const baseUrl = window.location.origin + window.location.pathname;
+      const inviteUrl = `${baseUrl}?room=${currentRoom}`;
+      const text = `Join my BLUFF Card Game! ♠️🃏\nRoom Code: *${currentRoom}*\nPlay: ${inviteUrl}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    };
+
+    document.querySelectorAll('.deck-btn').forEach(btn => {
+      btn.onclick = () => {
+        if (!isHost || !hostState) return;
+        playSound('tap');
+        hostState.deckCount = Number(btn.dataset.decks);
+        broadcastFromHost();
+      };
+    });
+
+    document.querySelectorAll('.timer-btn').forEach(btn => {
+      btn.onclick = () => {
+        if (!isHost || !hostState) return;
+        playSound('tap');
+        hostState.turnDurationSec = Number(btn.dataset.timer);
+        broadcastFromHost();
+      };
+    });
+
+    document.getElementById('btn-add-bot').onclick = () => {
+      if (!isHost || !hostState) return;
+      playSound('tap');
+      const botNames = ['Bot Bilal', 'Bot Usman', 'Bot Sara', 'Bot Hamza', 'Bot Ayesha', 'Bot Saad', 'Bot Tariq', 'Bot Hina'];
+      const used = new Set(hostState.players.map(p => p.name));
+      const name = botNames.find(n => !used.has(n)) || `Bot ${hostState.players.length + 1}`;
+      hostState.players.push({
+        id: 'BOT_' + uid(5),
+        name,
+        isHost: false,
+        isBot: true,
+        hand: [],
+        finishedRank: null,
+        speech: null
+      });
+      broadcastFromHost();
+    };
+
+    document.getElementById('btn-start-game').onclick = () => { playSound('tap'); startNewGame(); };
+    document.getElementById('btn-leave-lobby').onclick = () => leaveRoomToHome(true);
+    document.getElementById('btn-play-again').onclick = () => { playSound('tap'); startNewGame(); };
+    document.getElementById('btn-back-home').onclick = () => leaveRoomToHome(true);
+    document.getElementById('btn-game-menu').onclick = () => {
+      playSound('tap');
+      document.getElementById('modal-menu').classList.remove('hidden');
+    };
+
+    document.getElementById('btn-sound-toggle').onclick = () => {
+      soundMuted = !soundMuted;
+      document.getElementById('btn-sound-toggle').textContent = soundMuted ? '🔇' : '🔊';
+      if (!soundMuted) playSound('tap');
+    };
+
+    // Hand Sorting & Clear
+    document.getElementById('btn-sort-rank').onclick = () => {
+      playSound('tap');
+      myHand.sort((a, b) => RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank));
+      renderMyHand();
+    };
+
+    document.getElementById('btn-sort-suit').onclick = () => {
+      playSound('tap');
+      const order = ['♠', '♥', '♣', '♦'];
+      myHand.sort((a, b) => (order.indexOf(a.suit) - order.indexOf(b.suit)) || (RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank)));
+      renderMyHand();
+    };
+
+    document.getElementById('btn-clear-sel').onclick = () => {
+      playSound('tap');
+      selectedCardIds = [];
+      renderMyHand();
+      if (currentPublicState) {
+        const ap = currentPublicState.players[currentPublicState.activeTurnIndex];
+        renderActionBar(currentPublicState, ap && ap.id === myId && currentPublicState.phase === 'PLAYING');
+      }
+    };
+
+    // Boot Initialization
+    (function initApp() {
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = params.get('room');
+      if (roomParam) {
+        document.getElementById('input-room-code').value = roomParam.toUpperCase().slice(0, 5);
+        document.getElementById('tab-join').click();
+      }
+
+      const sess = loadSavedSession();
+      if (sess) {
+        document.getElementById('input-name').value = sess.playerName || '';
+        if (sess.isHost) {
+          const savedHost = loadSavedHostState();
+          if (savedHost && savedHost.roomCode === sess.roomCode && savedHost.phase !== 'GAMEOVER') {
+            performRejoin(sess);
+            return;
+          }
+        }
+      }
+      refreshRejoinBanner();
+    })();
+  </script>
+</body>
+</html>
