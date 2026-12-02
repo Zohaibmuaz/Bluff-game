@@ -1,0 +1,2079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BLUFF — Premium Online Multiplayer Card Game</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- MQTT.js for Zero-Setup Online Multiplayer (WSS) -->
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --felt-light: #0d5c3e;
+      --felt-mid: #083b27;
+      --felt-dark: #031910;
+      --gold: #f59e0b;
+      --gold-light: #fde047;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(ellipse at 50% 35%, var(--felt-light) 0%, var(--felt-mid) 48%, var(--felt-dark) 100%);
+      color: #f8fafc;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* Casino Felt Texture & Table Trim */
+    .casino-felt {
+      background-image:
+        radial-gradient(ellipse at 50% 38%, rgba(16, 185, 129, 0.16) 0%, rgba(3, 25, 16, 0.88) 82%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 2px, transparent 2px, transparent 5px);
+    }
+
+    .table-oval {
+      background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.15) 0%, rgba(4, 32, 21, 0.65) 100%);
+      border: 2px solid rgba(251, 191, 36, 0.28);
+      box-shadow:
+        inset 0 0 40px rgba(0, 0, 0, 0.45),
+        0 0 0 6px rgba(2, 18, 11, 0.55),
+        0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Glassmorphic Panels */
+    .glass-panel {
+      background: rgba(7, 15, 24, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(251, 191, 36, 0.22);
+    }
+
+    /* Realistic Playing Cards */
+    .playing-card {
+      position: relative;
+      width: 72px;
+      height: 104px;
+      background: linear-gradient(165deg, #ffffff 0%, #f1f5f9 100%);
+      border-radius: 11px;
+      box-shadow: -3px 5px 12px rgba(0, 0, 0, 0.52), inset 0 0 0 1px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 5px 7px;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+      margin-left: -22px;
+      border: 2.5px solid transparent;
+    }
+
+    .playing-card:first-child {
+      margin-left: 0;
+    }
+
+    .playing-card.selected {
+      transform: translateY(-22px) scale(1.05);
+      border-color: #fbbf24;
+      box-shadow: 0 12px 24px rgba(251, 191, 36, 0.42), 0 6px 14px rgba(0, 0, 0, 0.65);
+      z-index: 40 !important;
+    }
+
+    .playing-card .sel-badge {
+      position: absolute;
+      top: -10px;
+      right: -8px;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 5px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+      color: #0f172a;
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.55);
+      border: 1.5px solid #0f172a;
+    }
+
+    .card-red { color: #dc2626; }
+    .card-black { color: #0f172a; }
+
+    /* Crimson & Gold Patterned Card Back */
+    .card-back {
+      width: 62px;
+      height: 90px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #991b1b 0%, #450a0a 100%);
+      border: 2.5px solid #f8fafc;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-back::before {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border-radius: 5px;
+      border: 1.5px solid rgba(251, 191, 36, 0.65);
+      background-image:
+        repeating-linear-gradient(45deg, rgba(251, 191, 36, 0.18) 0px, rgba(251, 191, 36, 0.18) 2px, transparent 2px, transparent 8px),
+        repeating-linear-gradient(-45deg, rgba(251, 191, 36, 0.18) 0px, rgba(251, 191, 36, 0.18) 2px, transparent 2px, transparent 8px);
+    }
+
+    .card-back::after {
+      content: "♠";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      color: rgba(253, 224, 71, 0.78);
+      text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+    }
+
+    /* Throw animation */
+    @keyframes throwIn {
+      0% { transform: translateY(36px) scale(0.75) rotate(-12deg); opacity: 0; }
+      100% { transform: translateY(0) scale(1) rotate(var(--rot, 0deg)); opacity: 1; }
+    }
+    .pile-throw-anim {
+      animation: throwIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Dramatic Reveal Card Flip */
+    .reveal-card {
+      width: 76px;
+      height: 110px;
+      margin-left: 0 !important;
+      opacity: 0;
+      animation: cardFlipPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .reveal-truth {
+      border: 3px solid #10b981 !important;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.65), 0 6px 14px rgba(0,0,0,0.6) !important;
+    }
+
+    .reveal-lie {
+      border: 3px solid #ef4444 !important;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.75), 0 6px 14px rgba(0,0,0,0.6) !important;
+    }
+
+    @keyframes cardFlipPop {
+      0% { transform: perspective(600px) rotateY(90deg) scale(0.7); opacity: 0; }
+      65% { transform: perspective(600px) rotateY(-8deg) scale(1.06); opacity: 1; }
+      100% { transform: perspective(600px) rotateY(0deg) scale(1); opacity: 1; }
+    }
+
+    /* Active Turn Glow */
+    @keyframes turnPulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.85), 0 0 16px rgba(251, 191, 36, 0.35); }
+      50% { box-shadow: 0 0 0 3px rgba(253, 224, 71, 1), 0 0 24px rgba(251, 191, 36, 0.7); }
+    }
+    .turn-glow {
+      animation: turnPulse 1.5s infinite;
+    }
+
+    /* Speech Bubble Pop */
+    @keyframes bubblePop {
+      0% { transform: translateY(6px) scale(0.85); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .speech-bubble {
+      animation: bubblePop 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Premium Buttons */
+    .btn-gold {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 55%, #d97706 100%);
+      color: #0f172a;
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4), inset 0 1px 0 rgba(255,255,255,0.5);
+    }
+    .btn-gold:active { transform: scale(0.97); }
+
+    .btn-emerald {
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+      color: #022c22;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255,255,255,0.35);
+    }
+    .btn-emerald:active { transform: scale(0.97); }
+
+    .btn-crimson {
+      background: linear-gradient(180deg, #f87171 0%, #dc2626 55%, #991b1b 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(220, 38, 38, 0.45), inset 0 1px 0 rgba(255,255,255,0.25);
+    }
+    .btn-crimson:active { transform: scale(0.97); }
+
+    .btn-slate {
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      color: #f1f5f9;
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    .btn-slate:active { transform: scale(0.97); }
+
+    /* Hide scrollbars cleanly */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="casino-felt flex flex-col">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] flex flex-col gap-2 w-[90%] max-w-sm pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 1: HOME SCREEN                                       -->
+  <!-- ========================================================= -->
+  <div id="view-home" class="flex-1 flex flex-col items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md glass-panel rounded-3xl p-6 shadow-2xl">
+      <!-- Brand Header -->
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 text-slate-950 text-3xl font-black shadow-xl mb-3 border border-amber-200/60">
+          ♠
+        </div>
+        <h1 class="font-display text-4xl font-black tracking-widest text-amber-300 drop-shadow">BLUFF</h1>
+        <p class="text-emerald-200/80 text-[11px] mt-1 tracking-[0.2em] uppercase font-semibold">420 • Online Casino Table</p>
+      </div>
+
+      <!-- Name Input -->
+      <div class="mb-4">
+        <label class="block text-[11px] font-bold text-amber-300/90 uppercase tracking-wider mb-1.5">Your Player Name</label>
+        <input id="input-name" type="text" maxlength="16" placeholder="e.g. Zain, Hamza, Ali..."
+          class="w-full px-4 py-3.5 rounded-xl bg-slate-900/90 border border-amber-400/30 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 text-base font-semibold" />
+      </div>
+
+      <!-- Quick Deck Picker on Home -->
+      <div class="mb-5">
+        <label class="block text-[11px] font-bold text-emerald-200/80 uppercase tracking-wider mb-1.5">Decks (For New Room • No Jokers)</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button data-home-decks="1" class="home-deck-btn py-2.5 rounded-xl font-bold text-xs border transition bg-amber-400 text-slate-950 border-amber-300">1 Deck (52)</button>
+          <button data-home-decks="2" class="home-deck-btn py-2.5 rounded-xl font-bold text-xs border transition bg-slate-900/90 text-slate-300 border-white/10">2 Decks (104)</button>
+          <button data-home-decks="3" class="home-deck-btn py-2.5 rounded-xl font-bold text-xs border transition bg-slate-900/90 text-slate-300 border-white/10">3 Decks (156)</button>
+        </div>
+      </div>
+
+      <!-- Create Room CTA -->
+      <button id="btn-create-room" class="w-full py-3.5 rounded-xl btn-gold font-black text-base tracking-wide uppercase transition mb-4">
+        Create New Room
+      </button>
+
+      <div class="flex items-center gap-3 my-4">
+        <div class="flex-1 h-px bg-amber-400/20"></div>
+        <span class="text-[11px] text-emerald-200/60 font-bold uppercase tracking-wider">Or Join With Code</span>
+        <div class="flex-1 h-px bg-amber-400/20"></div>
+      </div>
+
+      <!-- Join Room Row -->
+      <div class="flex gap-2">
+        <input id="input-room-code" type="text" maxlength="5" placeholder="CODE"
+          class="flex-1 px-4 py-3.5 rounded-xl bg-slate-900/90 border border-emerald-500/30 text-amber-300 placeholder-slate-500 focus:outline-none focus:border-amber-400 text-center text-base font-black tracking-[0.25em] uppercase" />
+        <button id="btn-join-room" class="px-6 py-3.5 rounded-xl btn-emerald font-black text-base uppercase transition">
+          Join
+        </button>
+      </div>
+
+      <div class="mt-5 text-center">
+        <button onclick="openRulesModal()" class="text-xs text-amber-300/85 hover:text-amber-200 underline underline-offset-4 font-semibold">
+          Read Custom Game Rules
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 2: LOBBY SCREEN                                      -->
+  <!-- ========================================================= -->
+  <div id="view-lobby" class="hidden flex-1 flex flex-col p-4 max-w-lg w-full mx-auto overflow-y-auto">
+    <!-- Top Bar -->
+    <div class="flex items-center justify-between mb-4">
+      <button id="btn-leave-lobby" class="px-3 py-1.5 rounded-xl bg-slate-900/85 border border-white/10 text-xs text-slate-200 font-bold">
+        ← Leave
+      </button>
+      <div class="flex items-center gap-2 bg-slate-900/85 px-3 py-1.5 rounded-full border border-white/10">
+        <span class="conn-dot w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+        <span class="conn-text text-xs font-semibold text-slate-200">Connecting...</span>
+      </div>
+    </div>
+
+    <!-- Room Code Display -->
+    <div class="glass-panel rounded-3xl p-5 text-center mb-4 shadow-2xl">
+      <p class="text-[11px] uppercase tracking-[0.2em] text-emerald-300/80 font-bold mb-1">Share Room Code</p>
+      <div id="lobby-room-code" class="font-display text-4xl font-black tracking-[0.22em] text-amber-300 mb-4 drop-shadow">-----</div>
+      <div class="flex gap-2">
+        <button id="btn-copy-code" class="flex-1 py-2.5 px-3 rounded-xl btn-slate text-xs font-bold flex items-center justify-center gap-1.5">
+          📋 Copy Code
+        </button>
+        <button id="btn-whatsapp-share" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white flex items-center justify-center gap-1.5 shadow-lg">
+          💬 WhatsApp Invite
+        </button>
+      </div>
+    </div>
+
+    <!-- Host Controls -->
+    <div id="host-settings-panel" class="hidden glass-panel rounded-2xl p-4 mb-4">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-2.5">Decks (52 Cards Each • No Jokers)</div>
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <button data-decks="1" class="deck-btn py-2.5 rounded-xl font-bold text-xs border transition">1 Deck (52)</button>
+        <button data-decks="2" class="deck-btn py-2.5 rounded-xl font-bold text-xs border transition">2 Decks (104)</button>
+        <button data-decks="3" class="deck-btn py-2.5 rounded-xl font-bold text-xs border transition">3 Decks (156)</button>
+      </div>
+      <button id="btn-add-bot" class="w-full py-2.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-400/40 text-emerald-200 font-bold text-xs uppercase tracking-wider transition active:scale-95">
+        🤖 + Add AI Bot Player
+      </button>
+    </div>
+
+    <!-- Guest Settings Info -->
+    <div id="guest-settings-info" class="hidden glass-panel rounded-2xl p-3.5 mb-4 text-center">
+      <span class="text-xs text-slate-300">Active Decks: </span>
+      <span id="guest-deck-label" class="text-sm font-black text-amber-300">1 Deck (52 Cards)</span>
+      <p class="text-[11px] text-emerald-300/75 mt-1">Waiting for Host to start the table...</p>
+    </div>
+
+    <!-- Players List -->
+    <div class="glass-panel rounded-2xl p-4 flex-1 mb-4">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-200">Seated Players (<span id="lobby-player-count">0</span>)</h3>
+        <span class="text-[11px] text-slate-400">Min 2 required</span>
+      </div>
+      <div id="lobby-players-list" class="flex flex-col gap-2"></div>
+    </div>
+
+    <!-- Start Game -->
+    <button id="btn-start-game" class="hidden w-full py-4 rounded-2xl btn-gold font-black text-base tracking-wider uppercase disabled:opacity-40 disabled:pointer-events-none">
+      Deal Cards & Start Game
+    </button>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 3: PREMIUM CASINO GAME TABLE                         -->
+  <!-- ========================================================= -->
+  <div id="view-game" class="hidden flex-1 flex flex-col h-[100dvh] overflow-hidden">
+
+    <!-- 1. TOP HUD BAR -->
+    <header class="flex items-center justify-between px-3 py-2 bg-slate-950/85 border-b border-amber-400/20 shrink-0">
+      <div class="flex items-center gap-1.5">
+        <button id="game-room-badge" title="Tap to copy room code" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-amber-400/40 text-amber-300 font-black text-xs tracking-wider">
+          -----
+        </button>
+        <span id="game-deck-badge" class="px-2 py-1 rounded-lg bg-emerald-950/90 border border-emerald-400/30 text-emerald-200 font-bold text-[11px]">
+          1 Deck • 52
+        </span>
+        <span id="game-discard-badge" class="px-2 py-1 rounded-lg bg-slate-900 border border-white/10 text-slate-300 font-bold text-[11px]">
+          🗑 0
+        </span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1 bg-slate-900 px-2 py-1 rounded-full border border-white/10" title="Connection Status">
+          <span class="conn-dot w-2 h-2 rounded-full bg-emerald-400"></span>
+        </div>
+        <button id="btn-sound-toggle" class="w-8 h-8 rounded-full bg-slate-900 border border-white/15 text-amber-300 text-sm flex items-center justify-center active:scale-90" title="Toggle Sound">
+          🔊
+        </button>
+        <button onclick="openRulesModal()" class="w-8 h-8 rounded-full bg-slate-900 border border-white/15 text-amber-300 font-black text-xs flex items-center justify-center active:scale-90" title="Rules">
+          ?
+        </button>
+      </div>
+    </header>
+
+    <!-- FINAL SHOWDOWN BANNER -->
+    <div id="final-showdown-banner" class="hidden bg-gradient-to-r from-red-700 via-amber-500 to-red-700 text-slate-950 text-center py-1 px-3 text-[11px] font-black tracking-widest uppercase shadow-lg shrink-0">
+      🔥 FINAL SHOWDOWN — SKIP = INSTANT LOSS! CATCH BLUFF = INSTANT WIN! 🔥
+    </div>
+
+    <!-- 2. PLAYERS STRIP (WITH SPEECH BUBBLES) -->
+    <div id="game-players-bar" class="flex gap-2.5 px-3 pt-6 pb-2 overflow-x-auto no-scrollbar bg-slate-950/35 border-b border-white/5 shrink-0">
+      <!-- Populated dynamically -->
+    </div>
+
+    <!-- 3. CENTER CASINO TABLE -->
+    <main class="flex-1 flex flex-col items-center justify-center px-3 py-2 relative min-h-0">
+      <div class="table-oval w-full max-w-md rounded-[44px] px-4 py-4 flex flex-col items-center justify-center relative">
+
+        <!-- Active Claim Banner -->
+        <div id="active-claim-banner" class="w-full mb-3 px-3.5 py-2 rounded-2xl bg-slate-950/80 border border-amber-400/35 text-center shadow-lg">
+          <div id="claim-rank-label" class="font-display text-xl font-black text-amber-300 tracking-wide leading-tight">
+            NEW ROUND
+          </div>
+          <div id="claim-last-play" class="text-[11px] text-emerald-200/90 font-medium mt-0.5 truncate">
+            Select 2+ cards to lead and declare a rank
+          </div>
+        </div>
+
+        <!-- Center Stacked Pile Visual -->
+        <div class="flex items-center justify-center gap-5 my-1">
+          <div class="relative w-16 h-24 flex items-center justify-center">
+            <div id="pile-stack-visual" class="relative w-[62px] h-[90px]">
+              <!-- Face-down crimson/gold cards -->
+            </div>
+            <div id="pile-count-badge" class="absolute -top-2.5 -right-3.5 min-w-[30px] h-[30px] px-1.5 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shadow-xl border-2 border-slate-950">
+              0
+            </div>
+          </div>
+
+          <div class="text-left">
+            <div class="text-[10px] uppercase tracking-widest text-emerald-300/75 font-bold">Center Pile</div>
+            <div id="pile-text-count" class="text-lg font-black text-white leading-tight">0 Cards</div>
+            <div id="game-ticker" class="text-[11px] text-amber-200/90 font-medium max-w-[165px] leading-snug mt-0.5">
+              Waiting to deal...
+            </div>
+          </div>
+        </div>
+
+        <!-- Turn Status Pill -->
+        <div id="turn-status-pill" class="mt-3 px-4 py-1.5 rounded-full text-xs font-extrabold tracking-wide text-center shadow-md">
+          Waiting...
+        </div>
+      </div>
+    </main>
+
+    <!-- 4. PLAYER HAND TRAY & ACTION BAR -->
+    <section class="bg-slate-950/90 backdrop-blur-md border-t border-amber-400/25 pt-2 pb-3 px-3 shrink-0">
+      <!-- Floating Utility & Selection Counter Bar -->
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <div class="flex items-center gap-1.5">
+          <button id="btn-sort-rank" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-white/10 text-[11px] font-bold text-slate-200 active:scale-95">
+            Sort Rank
+          </button>
+          <button id="btn-sort-suit" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-white/10 text-[11px] font-bold text-slate-200 active:scale-95">
+            Sort Suit
+          </button>
+          <button id="btn-clear-sel" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-white/10 text-[11px] font-bold text-slate-300 active:scale-95">
+            Clear
+          </button>
+        </div>
+        <div id="selected-counter-pill" class="px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-black">
+          Selected: <span id="selected-count">0</span> cards
+        </div>
+      </div>
+
+      <!-- Horizontally Scrollable Fanned Card Tray -->
+      <div id="player-hand-container" class="flex items-end overflow-x-auto no-scrollbar pt-7 pb-2 px-2 min-h-[140px]">
+        <!-- Cards rendered dynamically -->
+      </div>
+
+      <!-- Thumb-Friendly Action Buttons -->
+      <div id="action-bar" class="grid gap-2 mt-1">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: DECLARE YOUR CLAIM (RANK PICKER BOTTOM-SHEET)      -->
+  <!-- ========================================================= -->
+  <div id="modal-rank-picker" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-950 border-t-2 sm:border-2 border-amber-400/50 rounded-t-3xl sm:rounded-3xl p-5 w-full max-w-md shadow-2xl">
+      <div class="flex items-center justify-between mb-1">
+        <h3 class="font-display text-xl font-black text-amber-300">Declare Your Claim</h3>
+        <button onclick="closeRankPicker()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold text-sm">✕</button>
+      </div>
+      <p id="rank-picker-subtitle" class="text-xs text-slate-300 mb-3">
+        What rank do you want to call these 2 cards?
+      </p>
+
+      <!-- 13-Rank Grid -->
+      <div id="rank-grid" class="grid grid-cols-4 gap-2 mb-4">
+        <!-- Populated via JS -->
+      </div>
+
+      <!-- Live Claim Preview + Private Truth/Bluff Indicator -->
+      <div id="claim-preview-box" class="flex items-center justify-between px-4 py-3 rounded-2xl bg-slate-900 border border-white/10 mb-4">
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Your Claim</div>
+          <div id="claim-preview-text" class="text-sm font-black text-amber-300">Tap any rank above</div>
+        </div>
+        <div id="claim-honesty-badge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider">
+          TRUTH
+        </div>
+      </div>
+
+      <!-- Confirm & Throw CTA -->
+      <div class="flex gap-2">
+        <button onclick="closeRankPicker()" class="px-5 py-3.5 rounded-xl btn-slate font-bold text-sm">
+          Cancel
+        </button>
+        <button id="btn-confirm-declare" disabled class="flex-1 py-3.5 rounded-xl btn-gold font-black text-sm uppercase tracking-wide disabled:opacity-35 disabled:pointer-events-none">
+          Confirm & Throw
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: DRAMATIC BLUFF CHECK REVEAL                        -->
+  <!-- ========================================================= -->
+  <div id="modal-reveal" class="hidden fixed inset-0 z-[60] bg-black/88 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-slate-950 border-2 border-amber-400/60 rounded-3xl p-6 w-full max-w-md text-center shadow-2xl">
+      <div id="reveal-badge" class="inline-block px-4 py-1 rounded-full text-xs font-black uppercase tracking-widest mb-2">
+        BLUFF CAUGHT!
+      </div>
+      <h2 id="reveal-title" class="font-display text-2xl font-black text-white mb-1">Player was LYING!</h2>
+      <p id="reveal-subtitle" class="text-xs text-slate-300 mb-5">Claimed: Aces (A)</p>
+
+      <!-- Staggered Flipping Cards -->
+      <div id="reveal-cards-container" class="flex flex-wrap items-center justify-center gap-2.5 mb-5 min-h-[115px]">
+        <!-- Cards flip one by one -->
+      </div>
+
+      <p id="reveal-outcome" class="text-sm font-bold text-amber-300 mb-3">
+        Outcome message
+      </p>
+      <div class="text-[11px] text-slate-400 font-medium">Next round starting shortly...</div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: GAME OVER                                          -->
+  <!-- ========================================================= -->
+  <div id="modal-gameover" class="hidden fixed inset-0 z-[60] bg-black/88 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-slate-950 border-2 border-amber-400/70 rounded-3xl p-6 w-full max-w-md text-center shadow-2xl">
+      <div class="text-5xl mb-2">🏆</div>
+      <h2 class="font-display text-3xl font-black text-amber-300 mb-1">GAME OVER</h2>
+      <p id="gameover-reason" class="text-xs text-emerald-300 font-medium mb-5">Showdown complete</p>
+
+      <div id="gameover-standings" class="flex flex-col gap-2 mb-6 text-left"></div>
+
+      <div class="flex gap-2">
+        <button id="btn-play-again" class="hidden flex-1 py-3.5 rounded-xl btn-gold font-black text-sm uppercase">
+          Play Again
+        </button>
+        <button id="btn-back-home" class="flex-1 py-3.5 rounded-xl btn-slate font-bold text-sm uppercase">
+          Exit Home
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: CUSTOM RULES                                       -->
+  <!-- ========================================================= -->
+  <div id="modal-rules" class="hidden fixed inset-0 z-[65] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-950 border border-amber-400/40 rounded-3xl p-5 w-full max-w-md max-h-[85dvh] flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-display text-xl font-black text-amber-300">Custom Bluff Rules</h3>
+        <button onclick="closeRulesModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <div class="overflow-y-auto text-xs text-slate-200 space-y-2.5 pr-1 leading-relaxed">
+        <p><strong class="text-amber-300">1. Decks:</strong> Host selects 1, 2, or 3 standard 52-card decks (NO Jokers). Cards are shuffled with Fisher-Yates and dealt equally.</p>
+        <p><strong class="text-amber-300">2. Lead a Round (Min 2 Cards):</strong> Random player starts. Leading a new round requires at least <strong>2 cards</strong>. Tap <em>Play & Declare</em> to pick ANY rank (truth or bluff!).</p>
+        <p><strong class="text-amber-300">3. No Upper Limit:</strong> On your turn in an ongoing round, you can Add 1, 2, 5, or 12+ cards—even more than exist in the decks.</p>
+        <p><strong class="text-amber-300">4. One-Way & Immediate Check:</strong> Turns move clockwise only. ONLY the immediate next player can <strong>Check Bluff!</strong> If they Add instead, the previous bluff is safe.</p>
+        <p><strong class="text-amber-300">5. Check Result (3+ Players):</strong> Bluff caught → Liar takes entire pile, Checker leads next. Truthful → Checker takes entire pile, Truthful player leads next.</p>
+        <p><strong class="text-amber-300">6. All-Skip Discard:</strong> If everyone else skips after a play, the center pile is discarded and that last player leads a fresh round.</p>
+        <p><strong class="text-amber-300">7. Final 2 Showdown:</strong> When 2 players remain and one throws their last cards (0 left), <strong>Skip = Instant Loss</strong>. If either player Checks and catches a bluff, the Checker <strong>Wins Immediately</strong>!</p>
+      </div>
+      <button onclick="closeRulesModal()" class="mt-4 w-full py-3 rounded-xl btn-gold font-black text-sm uppercase">Got It</button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT ENGINE                                         -->
+  <!-- ========================================================= -->
+  <script>
+    /* ============================================================
+       1. CONSTANTS & WEB AUDIO SYNTHESIZER
+    ============================================================ */
+    const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    const RANK_NAMES = {
+      'A': 'Aces', '2': 'Twos', '3': 'Threes', '4': 'Fours', '5': 'Fives',
+      '6': 'Sixes', '7': 'Sevens', '8': 'Eights', '9': 'Nines', '10': 'Tens',
+      'J': 'Jacks', 'Q': 'Queens', 'K': 'Kings'
+    };
+    const RANK_SHORT = {
+      'A': 'Ace', '2': '2', '3': '3', '4': '4', '5': '5', '6': '6',
+      '7': '7', '8': '8', '9': '9', '10': '10', 'J': 'Jack', 'Q': 'Queen', 'K': 'King'
+    };
+    const SUITS = [
+      { sym: '♠', name: 'spades', color: 'black' },
+      { sym: '♥', name: 'hearts', color: 'red' },
+      { sym: '♣', name: 'clubs', color: 'black' },
+      { sym: '♦', name: 'diamonds', color: 'red' }
+    ];
+
+    const BROKERS = [
+      'wss://broker.emqx.io:8084/mqtt',
+      'wss://broker.hivemq.com:8884/mqtt'
+    ];
+    const TOPIC_PREFIX = 'bluff-casino-v2';
+
+    // Synthesized Sound Effects (Web Audio API)
+    let soundMuted = false;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      if (soundMuted) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (type === 'tap') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(240, now + 0.055);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.06);
+        } else if (type === 'throw') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(85, now + 0.14);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.16);
+        } else if (type === 'alarm') {
+          [440, 587, 440, 587].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now + i * 0.11);
+            gain.gain.setValueAtTime(0.1, now + i * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.1);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(now + i * 0.11); osc.stop(now + i * 0.11 + 0.11);
+          });
+        } else if (type === 'flip') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(680, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.08);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.09);
+        } else if (type === 'win') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.12);
+            gain.gain.setValueAtTime(0.18, now + i * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.35);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 0.36);
+          });
+        } else if (type === 'error') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(160, now);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.15);
+        }
+      } catch (e) {}
+    }
+
+    function uid(len = 6) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        info: 'bg-slate-900/95 border-emerald-400/50 text-emerald-100',
+        error: 'bg-red-950/95 border-red-400/60 text-red-100',
+        success: 'bg-emerald-950/95 border-amber-400/60 text-amber-200'
+      };
+      el.className = `px-4 py-2.5 rounded-xl border text-xs font-bold text-center shadow-2xl transition-all duration-300 ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function copyTextToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied: ${text}`, 'success');
+      } catch (e) {
+        showToast('Copy failed', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /* ============================================================
+       2. GLOBAL & CLIENT STATE
+    ============================================================ */
+    let myId = 'P_' + uid(6);
+    let myName = '';
+    let isHost = false;
+    let currentRoom = '';
+    let homeSelectedDecks = 1;
+
+    let mqttClient = null;
+    let brokerIndex = 0;
+    let connectWatchdog = null;
+
+    // Client state
+    let myHand = [];
+    let selectedCardIds = []; // Ordered array so we can show 1, 2, 3 selection badges!
+    let pendingDeclaredRank = null;
+    let currentPublicState = null;
+    let lastPileCountRendered = 0;
+    let lastRevealTimestamp = 0;
+
+    // Host authoritative state
+    let hostState = null;
+    let botTimer = null;
+    let revealTimer = null;
+
+    /* ============================================================
+       3. MQTT NETWORKING (WSS WITH AUTOMATIC FALLBACK)
+    ============================================================ */
+    function setConnStatus(status) {
+      document.querySelectorAll('.conn-dot').forEach(dot => {
+        dot.className = 'conn-dot w-2.5 h-2.5 rounded-full ' + (
+          status === 'connected' ? 'bg-emerald-400' :
+          status === 'reconnecting' ? 'bg-amber-400 animate-pulse' : 'bg-red-500 animate-pulse'
+        );
+      });
+      document.querySelectorAll('.conn-text').forEach(t => {
+        t.textContent = status === 'connected' ? 'Live Connected' :
+                        status === 'reconnecting' ? 'Reconnecting...' : 'Connecting...';
+      });
+    }
+
+    function connectMQTT(roomCode, onReady) {
+      clearTimeout(connectWatchdog);
+      if (mqttClient) {
+        try { mqttClient.end(true); } catch (e) {}
+      }
+      setConnStatus('connecting');
+      const url = BROKERS[brokerIndex % BROKERS.length];
+
+      mqttClient = mqtt.connect(url, {
+        clientId: `bluff_${myId}_${Math.floor(Math.random() * 99999)}`,
+        clean: true,
+        connectTimeout: 6000,
+        reconnectPeriod: 2500
+      });
+
+      let connectedOnce = false;
+
+      // Fallback to second broker if first doesn't connect in 6s
+      connectWatchdog = setTimeout(() => {
+        if (!connectedOnce) {
+          brokerIndex++;
+          connectMQTT(roomCode, onReady);
+        }
+      }, 6500);
+
+      mqttClient.on('connect', () => {
+        clearTimeout(connectWatchdog);
+        setConnStatus('connected');
+        if (isHost) {
+          mqttClient.subscribe(`${TOPIC_PREFIX}/${roomCode}/to-host`);
+        } else {
+          mqttClient.subscribe(`${TOPIC_PREFIX}/${roomCode}/state/${myId}`);
+          mqttClient.subscribe(`${TOPIC_PREFIX}/${roomCode}/events`);
+        }
+        if (!connectedOnce) {
+          connectedOnce = true;
+          if (onReady) onReady();
+        } else if (!isHost) {
+          sendToHost({ type: 'JOIN', playerId: myId, name: myName });
+        }
+      });
+
+      mqttClient.on('reconnect', () => setConnStatus('reconnecting'));
+      mqttClient.on('offline', () => setConnStatus('reconnecting'));
+
+      mqttClient.on('message', (topic, message) => {
+        try {
+          const data = JSON.parse(message.toString());
+          if (isHost && topic.endsWith('/to-host')) {
+            handleHostIncoming(data);
+          } else if (!isHost && topic.includes(`/state/${myId}`)) {
+            applyClientState(data);
+          } else if (!isHost && topic.endsWith('/events')) {
+            if (data.kickedId === myId) {
+              showToast('You were removed from the room by Host.', 'error');
+              leaveRoomToHome();
+            } else if (data.toast) {
+              showToast(data.toast, data.level || 'info');
+            }
+          }
+        } catch (err) {
+          console.error('MQTT message error:', err);
+        }
+      });
+    }
+
+    function sendToHost(payload) {
+      if (isHost) {
+        handleHostIncoming(payload);
+      } else if (mqttClient && mqttClient.connected) {
+        mqttClient.publish(`${TOPIC_PREFIX}/${currentRoom}/to-host`, JSON.stringify(payload));
+      } else {
+        showToast('Reconnecting to server...', 'error');
+      }
+    }
+
+    function broadcastFromHost() {
+      if (!isHost || !hostState) return;
+
+      const publicPlayers = hostState.players.map(p => ({
+        id: p.id,
+        name: p.name,
+        isHost: p.isHost,
+        isBot: p.isBot,
+        cardCount: p.hand.length,
+        finishedRank: p.finishedRank,
+        speech: p.speech || null
+      }));
+
+      const basePublic = {
+        phase: hostState.phase,
+        roomCode: hostState.roomCode,
+        deckCount: hostState.deckCount,
+        players: publicPlayers,
+        activeTurnIndex: hostState.activeTurnIndex,
+        pileCount: hostState.pile.length,
+        discardedCount: hostState.discardedCount,
+        declaredRank: hostState.declaredRank,
+        lastPlay: hostState.lastPlay ? {
+          playerId: hostState.lastPlay.playerId,
+          playerName: hostState.lastPlay.playerName,
+          count: hostState.lastPlay.count,
+          declaredRank: hostState.lastPlay.declaredRank
+        } : null,
+        canCheck: hostState.canCheck,
+        isFinalTwo: hostState.isFinalTwo,
+        isFinalShowdown: hostState.isFinalShowdown,
+        revealData: hostState.revealData,
+        finishOrder: hostState.finishOrder,
+        loser: hostState.loser,
+        gameOverReason: hostState.gameOverReason,
+        ticker: hostState.ticker
+      };
+
+      hostState.players.forEach(p => {
+        if (p.isBot) return;
+        const packet = { ...basePublic, myHand: p.hand };
+        if (p.id === myId) {
+          applyClientState(packet);
+        } else if (mqttClient && mqttClient.connected) {
+          mqttClient.publish(`${TOPIC_PREFIX}/${hostState.roomCode}/state/${p.id}`, JSON.stringify(packet));
+        }
+      });
+    }
+
+    /* ============================================================
+       4. HOST AUTHORITATIVE GAME ENGINE
+    ============================================================ */
+    function initHostRoom(roomCode, deckCount) {
+      hostState = {
+        phase: 'LOBBY',
+        roomCode,
+        deckCount,
+        players: [{
+          id: myId,
+          name: myName,
+          isHost: true,
+          isBot: false,
+          hand: [],
+          finishedRank: null,
+          speech: null
+        }],
+        activeTurnIndex: 0,
+        pile: [],
+        discardedCount: 0,
+        declaredRank: null,
+        lastPlay: null,
+        canCheck: false,
+        skipsSinceLastPlay: 0,
+        isFinalTwo: false,
+        isFinalShowdown: false,
+        revealData: null,
+        finishOrder: [],
+        loser: null,
+        gameOverReason: '',
+        ticker: 'Waiting for players...'
+      };
+      broadcastFromHost();
+    }
+
+    function setPlayerSpeech(playerId, text) {
+      if (!hostState) return;
+      hostState.players.forEach(p => {
+        if (p.id === playerId) p.speech = { text, ts: Date.now() };
+      });
+    }
+
+    function clearAllSpeech() {
+      if (!hostState) return;
+      hostState.players.forEach(p => { p.speech = null; });
+    }
+
+    function createShuffledDeck(deckCount) {
+      const cards = [];
+      let cId = 1;
+      for (let d = 0; d < deckCount; d++) {
+        for (const suit of SUITS) {
+          for (const rank of RANKS) {
+            cards.push({
+              id: `c_${cId++}`,
+              rank,
+              suit: suit.sym,
+              suitName: suit.name,
+              color: suit.color
+            });
+          }
+        }
+      }
+      // Fisher-Yates Shuffle
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+      }
+      return cards;
+    }
+
+    function getActivePlayers() {
+      return hostState.players.filter(p => p.finishedRank === null);
+    }
+
+    function getNextActiveIndex(fromIndex) {
+      const n = hostState.players.length;
+      for (let step = 1; step <= n; step++) {
+        const idx = (fromIndex + step) % n;
+        if (hostState.players[idx].finishedRank === null) return idx;
+      }
+      return fromIndex;
+    }
+
+    function startNewGame() {
+      if (!isHost || !hostState) return;
+      if (hostState.players.length < 2) {
+        showToast('Add at least 1 friend or AI Bot to start!', 'error');
+        return;
+      }
+      clearTimeout(botTimer);
+      clearTimeout(revealTimer);
+
+      const deck = createShuffledDeck(hostState.deckCount);
+      hostState.players.forEach(p => {
+        p.hand = [];
+        p.finishedRank = null;
+        p.speech = null;
+      });
+
+      // Equal distribution
+      let pIdx = 0;
+      while (deck.length > 0) {
+        hostState.players[pIdx].hand.push(deck.pop());
+        pIdx = (pIdx + 1) % hostState.players.length;
+      }
+
+      // Random starting player (no Ace of Spades rule)
+      hostState.activeTurnIndex = Math.floor(Math.random() * hostState.players.length);
+      hostState.phase = 'PLAYING';
+      hostState.pile = [];
+      hostState.discardedCount = 0;
+      hostState.declaredRank = null;
+      hostState.lastPlay = null;
+      hostState.canCheck = false;
+      hostState.skipsSinceLastPlay = 0;
+      hostState.isFinalTwo = hostState.players.length === 2;
+      hostState.isFinalShowdown = false;
+      hostState.revealData = null;
+      hostState.finishOrder = [];
+      hostState.loser = null;
+      hostState.gameOverReason = '';
+      hostState.ticker = `${hostState.players[hostState.activeTurnIndex].name} starts! (Min 2 cards)`;
+
+      broadcastFromHost();
+      scheduleBotIfNeeded();
+    }
+
+    function finalizePendingSafePlayer() {
+      // Only applies in 3+ active players mode: if last player emptied hand and wasn't checked, they finish Safe
+      if (hostState.isFinalTwo || !hostState.lastPlay) return;
+      const lastP = hostState.players.find(p => p.id === hostState.lastPlay.playerId);
+      if (lastP && lastP.finishedRank === null && lastP.hand.length === 0) {
+        const rankNum = hostState.finishOrder.length + 1;
+        lastP.finishedRank = rankNum;
+        hostState.finishOrder.push({ id: lastP.id, name: lastP.name, rank: rankNum });
+        hostState.ticker = `🎉 ${lastP.name} is SAFE (#${rankNum})!`;
+
+        if (getActivePlayers().length === 2) {
+          hostState.isFinalTwo = true;
+        }
+      }
+    }
+
+    function startFreshRound(leaderIndex, reasonMsg) {
+      hostState.pile = [];
+      hostState.declaredRank = null;
+      hostState.lastPlay = null;
+      hostState.canCheck = false;
+      hostState.skipsSinceLastPlay = 0;
+      hostState.isFinalShowdown = false;
+
+      let idx = leaderIndex;
+      if (hostState.players[idx].finishedRank !== null) {
+        idx = getNextActiveIndex(idx);
+      }
+
+      hostState.activeTurnIndex = idx;
+      hostState.ticker = reasonMsg || `${hostState.players[idx].name} leads a new round!`;
+    }
+
+    function endGame(winner, loser, reason) {
+      clearTimeout(botTimer);
+      clearTimeout(revealTimer);
+      hostState.phase = 'GAMEOVER';
+      if (winner && winner.finishedRank === null) {
+        const rankNum = hostState.finishOrder.length + 1;
+        winner.finishedRank = rankNum;
+        hostState.finishOrder.push({ id: winner.id, name: winner.name, rank: rankNum });
+      }
+      hostState.loser = loser ? { id: loser.id, name: loser.name } : null;
+      hostState.gameOverReason = reason;
+      hostState.revealData = null;
+      broadcastFromHost();
+    }
+
+    function handleHostIncoming(msg) {
+      if (!hostState) return;
+
+      if (msg.type === 'JOIN') {
+        const existing = hostState.players.find(p => p.id === msg.playerId);
+        if (!existing && hostState.phase === 'LOBBY') {
+          hostState.players.push({
+            id: msg.playerId,
+            name: msg.name || 'Player',
+            isHost: false,
+            isBot: false,
+            hand: [],
+            finishedRank: null,
+            speech: null
+          });
+        }
+        broadcastFromHost();
+        return;
+      }
+
+      if (hostState.phase !== 'PLAYING') return;
+
+      const currentPlayer = hostState.players[hostState.activeTurnIndex];
+      if (!currentPlayer || currentPlayer.id !== msg.playerId) return;
+
+      // 1. LEAD NEW ROUND (PLAY_NEW)
+      if (msg.type === 'PLAY_NEW') {
+        if (hostState.declaredRank !== null) return;
+        const cardIds = msg.cardIds || [];
+        const minReq = (hostState.isFinalTwo && currentPlayer.hand.length === 1) ? 1 : 2;
+        if (cardIds.length < minReq) return;
+        if (!RANKS.includes(msg.declaredRank)) return;
+
+        const playedCards = [];
+        currentPlayer.hand = currentPlayer.hand.filter(c => {
+          if (cardIds.includes(c.id)) {
+            playedCards.push(c);
+            return false;
+          }
+          return true;
+        });
+        if (playedCards.length < minReq) return;
+
+        clearAllSpeech();
+        setPlayerSpeech(currentPlayer.id, `Claimed ${playedCards.length} ${RANK_NAMES[msg.declaredRank]}!`);
+
+        hostState.pile.push(...playedCards);
+        hostState.declaredRank = msg.declaredRank;
+        hostState.lastPlay = {
+          playerId: currentPlayer.id,
+          playerName: currentPlayer.name,
+          cards: playedCards,
+          count: playedCards.length,
+          declaredRank: msg.declaredRank
+        };
+        hostState.canCheck = true;
+        hostState.skipsSinceLastPlay = 0;
+
+        // Enter Final Showdown if Final 2 and player just threw their last cards
+        if (hostState.isFinalTwo && currentPlayer.hand.length === 0) {
+          hostState.isFinalShowdown = true;
+        }
+
+        hostState.activeTurnIndex = getNextActiveIndex(hostState.activeTurnIndex);
+        hostState.ticker = `${currentPlayer.name} claimed ${playedCards.length} ${RANK_NAMES[msg.declaredRank]}`;
+
+        broadcastFromHost();
+        scheduleBotIfNeeded();
+        return;
+      }
+
+      // 1b. SKIP LEAD (Edge case: 3+ players, leader has only 1 card left and cannot lead min 2)
+      if (msg.type === 'SKIP_LEAD') {
+        if (hostState.declaredRank !== null || hostState.isFinalTwo) return;
+        if (currentPlayer.hand.length >= 2) return;
+        setPlayerSpeech(currentPlayer.id, 'Passed lead (1 card)');
+        hostState.activeTurnIndex = getNextActiveIndex(hostState.activeTurnIndex);
+        hostState.ticker = `${currentPlayer.name} has 1 card — ${hostState.players[hostState.activeTurnIndex].name} leads!`;
+        broadcastFromHost();
+        scheduleBotIfNeeded();
+        return;
+      }
+
+      // 2. ADD CARDS (NO UPPER LIMIT)
+      if (msg.type === 'ADD') {
+        if (hostState.declaredRank === null) return;
+        const cardIds = msg.cardIds || [];
+        if (cardIds.length < 1) return;
+
+        // Previous player's bluff is now cleared/safe
+        finalizePendingSafePlayer();
+
+        const playedCards = [];
+        currentPlayer.hand = currentPlayer.hand.filter(c => {
+          if (cardIds.includes(c.id)) {
+            playedCards.push(c);
+            return false;
+          }
+          return true;
+        });
+        if (playedCards.length < 1) return;
+
+        clearAllSpeech();
+        setPlayerSpeech(currentPlayer.id, `Added ${playedCards.length} ${RANK_NAMES[hostState.declaredRank]}!`);
+
+        hostState.pile.push(...playedCards);
+        hostState.lastPlay = {
+          playerId: currentPlayer.id,
+          playerName: currentPlayer.name,
+          cards: playedCards,
+          count: playedCards.length,
+          declaredRank: hostState.declaredRank
+        };
+        hostState.canCheck = true;
+        hostState.skipsSinceLastPlay = 0;
+
+        // Check if Final Showdown triggers
+        if (hostState.isFinalTwo && currentPlayer.hand.length === 0) {
+          hostState.isFinalShowdown = true;
+        }
+
+        hostState.activeTurnIndex = getNextActiveIndex(hostState.activeTurnIndex);
+        hostState.ticker = `${currentPlayer.name} added ${playedCards.length} more ${RANK_NAMES[hostState.declaredRank]}`;
+
+        broadcastFromHost();
+        scheduleBotIfNeeded();
+        return;
+      }
+
+      // 3. SKIP / PASS
+      if (msg.type === 'SKIP') {
+        if (hostState.declaredRank === null) return;
+
+        // FINAL SHOWDOWN RULE: SKIP = INSTANT LOSS
+        if (hostState.isFinalShowdown) {
+          const opponent = getActivePlayers().find(p => p.id !== currentPlayer.id);
+          endGame(opponent, currentPlayer, `${currentPlayer.name} skipped in Final Showdown and forfeited!`);
+          return;
+        }
+
+        // Previous player's bluff is no longer checkable
+        finalizePendingSafePlayer();
+        const activeNow = getActivePlayers();
+        if (activeNow.length === 2) {
+          hostState.isFinalTwo = true;
+        }
+
+        setPlayerSpeech(currentPlayer.id, 'Skipped');
+        hostState.canCheck = false;
+        hostState.skipsSinceLastPlay++;
+
+        const nextIdx = getNextActiveIndex(hostState.activeTurnIndex);
+        const nextPlayer = hostState.players[nextIdx];
+
+        // All-Skip Discard check
+        if ((hostState.lastPlay && nextPlayer.id === hostState.lastPlay.playerId) || hostState.skipsSinceLastPlay >= activeNow.length) {
+          const disc = hostState.pile.length;
+          hostState.discardedCount += disc;
+          const leaderIdx = hostState.players.findIndex(p => p.id === hostState.lastPlay.playerId);
+          startFreshRound(leaderIdx, `All skipped! ${disc} cards discarded. ${hostState.players[leaderIdx].name} leads!`);
+        } else {
+          hostState.activeTurnIndex = nextIdx;
+          hostState.ticker = `${currentPlayer.name} skipped.`;
+        }
+
+        broadcastFromHost();
+        scheduleBotIfNeeded();
+        return;
+      }
+
+      // 4. CHECK BLUFF (IMMEDIATE NEXT PLAYER ONLY)
+      if (msg.type === 'CHECK') {
+        if (!hostState.canCheck || !hostState.lastPlay) return;
+
+        const accusedIdx = hostState.players.findIndex(p => p.id === hostState.lastPlay.playerId);
+        const accused = hostState.players[accusedIdx];
+        const checkerIdx = hostState.activeTurnIndex;
+        const checker = currentPlayer;
+
+        setPlayerSpeech(checker.id, 'CHECK BLUFF! 🚨');
+
+        const claimed = hostState.lastPlay.declaredRank;
+        const revealedCards = hostState.lastPlay.cards;
+        const wasLie = revealedCards.some(c => c.rank !== claimed);
+
+        let resultText = '';
+        if (hostState.isFinalShowdown) {
+          if (wasLie) {
+            resultText = `${checker.name} caught the bluff and WINS IMMEDIATELY!`;
+          } else if (accused.hand.length === 0) {
+            resultText = `${accused.name} was TRUTHFUL with 0 cards left and WINS!`;
+          } else {
+            resultText = `${accused.name} was TRUTHFUL! ${checker.name} takes the pile and play continues!`;
+          }
+        } else {
+          if (wasLie) {
+            resultText = `${accused.name} takes all ${hostState.pile.length} cards! ${checker.name} leads next.`;
+          } else {
+            resultText = `${checker.name} takes all ${hostState.pile.length} cards! ${accused.name} leads next.`;
+          }
+        }
+
+        hostState.phase = 'REVEAL';
+        hostState.revealData = {
+          ts: Date.now(),
+          checkerId: checker.id,
+          checkerName: checker.name,
+          accusedId: accused.id,
+          accusedName: accused.name,
+          cards: revealedCards,
+          declaredRank: claimed,
+          wasLie,
+          resultText
+        };
+        broadcastFromHost();
+
+        // Dramatic reveal duration based on card count (min 3.5s)
+        const waitMs = Math.min(5500, 3200 + revealedCards.length * 300);
+        revealTimer = setTimeout(() => {
+          if (!hostState || hostState.phase !== 'REVEAL') return;
+
+          if (hostState.isFinalShowdown) {
+            if (wasLie) {
+              endGame(checker, accused, `${checker.name} caught ${accused.name}'s bluff in Final Showdown!`);
+              return;
+            }
+            if (accused.hand.length === 0) {
+              endGame(accused, checker, `${accused.name} played their final cards truthfully!`);
+              return;
+            }
+            // Truthful & accused still has cards -> checker takes pile, play continues!
+            checker.hand.push(...hostState.pile);
+            hostState.phase = 'PLAYING';
+            hostState.revealData = null;
+            startFreshRound(accusedIdx, `${accused.name} was truthful! Play continues.`);
+            broadcastFromHost();
+            scheduleBotIfNeeded();
+            return;
+          }
+
+          // Standard Outcome (3+ players or normal 2-player before 0 cards)
+          if (wasLie) {
+            accused.hand.push(...hostState.pile);
+            hostState.phase = 'PLAYING';
+            hostState.revealData = null;
+            startFreshRound(checkerIdx, `${checker.name} caught the bluff! Leads next round.`);
+          } else {
+            checker.hand.push(...hostState.pile);
+            if (!hostState.isFinalTwo && accused.hand.length === 0 && accused.finishedRank === null) {
+              const rankNum = hostState.finishOrder.length + 1;
+              accused.finishedRank = rankNum;
+              hostState.finishOrder.push({ id: accused.id, name: accused.name, rank: rankNum });
+              if (getActivePlayers().length === 2) hostState.isFinalTwo = true;
+            }
+            hostState.phase = 'PLAYING';
+            hostState.revealData = null;
+            startFreshRound(accusedIdx, `${accused.name} was truthful! Leads next round.`);
+          }
+
+          broadcastFromHost();
+          scheduleBotIfNeeded();
+        }, waitMs);
+      }
+    }
+
+    /* ============================================================
+       5. SMART AI BOT ENGINE
+    ============================================================ */
+    function scheduleBotIfNeeded() {
+      clearTimeout(botTimer);
+      if (!isHost || !hostState || hostState.phase !== 'PLAYING') return;
+      const p = hostState.players[hostState.activeTurnIndex];
+      if (!p || !p.isBot) return;
+
+      const delay = 1100 + Math.floor(Math.random() * 450);
+      botTimer = setTimeout(() => executeBotTurn(p), delay);
+    }
+
+    function executeBotTurn(bot) {
+      if (!hostState || hostState.phase !== 'PLAYING') return;
+
+      // 1. Leading a New Round
+      if (hostState.declaredRank === null) {
+        if (!hostState.isFinalTwo && bot.hand.length < 2) {
+          handleHostIncoming({ type: 'SKIP_LEAD', playerId: bot.id });
+          return;
+        }
+        const counts = {};
+        bot.hand.forEach(c => { counts[c.rank] = (counts[c.rank] || 0) + 1; });
+        const bestRank = Object.keys(counts).find(r => counts[r] >= 2);
+
+        if (bestRank && Math.random() < 0.72) {
+          const matching = bot.hand.filter(c => c.rank === bestRank).slice(0, 3);
+          handleHostIncoming({
+            type: 'PLAY_NEW',
+            playerId: bot.id,
+            cardIds: matching.map(c => c.id),
+            declaredRank: bestRank
+          });
+        } else {
+          // Occasional bluff lead
+          const take = Math.min(2, bot.hand.length);
+          const chosen = bot.hand.slice(0, take);
+          const fakeRank = RANKS[Math.floor(Math.random() * RANKS.length)];
+          handleHostIncoming({
+            type: 'PLAY_NEW',
+            playerId: bot.id,
+            cardIds: chosen.map(c => c.id),
+            declaredRank: fakeRank
+          });
+        }
+        return;
+      }
+
+      // 2. Ongoing Round
+      const target = hostState.declaredRank;
+      const matching = bot.hand.filter(c => c.rank === target);
+
+      // Final Showdown: Never Skip! Either Check or Add
+      if (hostState.isFinalShowdown) {
+        if (bot.hand.length === 0) {
+          handleHostIncoming({ type: 'CHECK', playerId: bot.id });
+          return;
+        }
+        if (hostState.canCheck && Math.random() < 0.45) {
+          handleHostIncoming({ type: 'CHECK', playerId: bot.id });
+          return;
+        }
+        const playCard = matching.length > 0 ? matching[0] : bot.hand[0];
+        handleHostIncoming({ type: 'ADD', playerId: bot.id, cardIds: [playCard.id] });
+        return;
+      }
+
+      // Normal ongoing play
+      if (hostState.canCheck && hostState.lastPlay) {
+        const impossible = hostState.lastPlay.count > hostState.deckCount * 4;
+        const suspicious = hostState.lastPlay.count >= hostState.deckCount * 2 + 1;
+        if (impossible || (suspicious && Math.random() < 0.65) || Math.random() < 0.2) {
+          handleHostIncoming({ type: 'CHECK', playerId: bot.id });
+          return;
+        }
+      }
+
+      if (matching.length > 0) {
+        const toPlay = matching.slice(0, Math.min(2, matching.length));
+        handleHostIncoming({ type: 'ADD', playerId: bot.id, cardIds: toPlay.map(c => c.id) });
+      } else if (bot.hand.length > 0 && Math.random() < 0.35) {
+        handleHostIncoming({ type: 'ADD', playerId: bot.id, cardIds: [bot.hand[0].id] });
+      } else {
+        handleHostIncoming({ type: 'SKIP', playerId: bot.id });
+      }
+    }
+
+    /* ============================================================
+       6. CLIENT UI RENDERING
+    ============================================================ */
+    function switchView(viewId) {
+      ['view-home', 'view-lobby', 'view-game'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== viewId);
+      });
+    }
+
+    function applyClientState(state) {
+      const prevPhase = currentPublicState ? currentPublicState.phase : null;
+      currentPublicState = state;
+      myHand = state.myHand || [];
+
+      // Keep only still-existing selected IDs
+      const validIds = new Set(myHand.map(c => c.id));
+      selectedCardIds = selectedCardIds.filter(id => validIds.has(id));
+
+      // Sound cues on state changes
+      if (state.phase === 'PLAYING' && state.pileCount > lastPileCountRendered) {
+        playSound('throw');
+      }
+      lastPileCountRendered = state.pileCount;
+
+      if (state.phase === 'LOBBY') {
+        switchView('view-lobby');
+        renderLobby(state);
+        document.getElementById('modal-reveal').classList.add('hidden');
+        document.getElementById('modal-gameover').classList.add('hidden');
+      } else if (state.phase === 'PLAYING' || state.phase === 'REVEAL') {
+        switchView('view-game');
+        renderGameTable(state);
+        if (state.phase === 'REVEAL' && state.revealData) {
+          if (state.revealData.ts !== lastRevealTimestamp) {
+            lastRevealTimestamp = state.revealData.ts;
+            playSound('alarm');
+            renderRevealModal(state.revealData);
+          }
+        } else {
+          document.getElementById('modal-reveal').classList.add('hidden');
+        }
+        document.getElementById('modal-gameover').classList.add('hidden');
+      } else if (state.phase === 'GAMEOVER') {
+        switchView('view-game');
+        renderGameTable(state);
+        document.getElementById('modal-reveal').classList.add('hidden');
+        if (prevPhase !== 'GAMEOVER') playSound('win');
+        renderGameOverModal(state);
+      }
+    }
+
+    function renderLobby(state) {
+      document.getElementById('lobby-room-code').textContent = state.roomCode;
+      document.getElementById('lobby-player-count').textContent = state.players.length;
+
+      document.getElementById('host-settings-panel').classList.toggle('hidden', !isHost);
+      document.getElementById('guest-settings-info').classList.toggle('hidden', isHost);
+      document.getElementById('btn-start-game').classList.toggle('hidden', !isHost);
+
+      if (isHost) {
+        document.getElementById('btn-start-game').disabled = state.players.length < 2;
+        document.querySelectorAll('.deck-btn').forEach(btn => {
+          const d = Number(btn.dataset.decks);
+          btn.className = d === state.deckCount
+            ? 'deck-btn py-2.5 rounded-xl font-bold text-xs border transition bg-amber-400 text-slate-950 border-amber-300 shadow'
+            : 'deck-btn py-2.5 rounded-xl font-bold text-xs border transition bg-slate-900 text-slate-300 border-white/10';
+        });
+      } else {
+        document.getElementById('guest-deck-label').textContent = `${state.deckCount} Deck${state.deckCount > 1 ? 's' : ''} (${state.deckCount * 52} Cards)`;
+      }
+
+      const list = document.getElementById('lobby-players-list');
+      list.innerHTML = '';
+      state.players.forEach(p => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/10';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-full bg-emerald-900 border border-amber-400/30 text-amber-300 font-bold text-xs flex items-center justify-center">
+              ${p.isBot ? '🤖' : p.name.charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <div class="font-bold text-sm text-white">${p.name} ${p.id === myId ? '<span class="text-emerald-400 text-xs">(You)</span>' : ''}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            ${p.isHost ? '<span class="px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[10px] font-black uppercase">Host</span>' : ''}
+            ${p.isBot ? '<span class="px-2 py-0.5 rounded bg-sky-400/20 text-sky-300 text-[10px] font-black uppercase">Bot</span>' : ''}
+            ${isHost && !p.isHost ? `<button data-kick="${p.id}" class="kick-btn px-2 py-1 rounded-lg bg-red-950/80 border border-red-500/40 text-red-300 text-[10px] font-bold">✕</button>` : ''}
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      document.querySelectorAll('.kick-btn').forEach(btn => {
+        btn.onclick = () => kickPlayer(btn.dataset.kick);
+      });
+    }
+
+    function kickPlayer(targetId) {
+      if (!isHost || !hostState) return;
+      hostState.players = hostState.players.filter(p => p.id !== targetId);
+      if (mqttClient && mqttClient.connected) {
+        mqttClient.publish(`${TOPIC_PREFIX}/${hostState.roomCode}/events`, JSON.stringify({ kickedId: targetId }));
+      }
+      broadcastFromHost();
+    }
+
+    function renderGameTable(state) {
+      document.getElementById('game-room-badge').textContent = state.roomCode;
+      document.getElementById('game-deck-badge').textContent = `${state.deckCount} Deck${state.deckCount > 1 ? 's' : ''} • ${state.deckCount * 52}`;
+      document.getElementById('game-discard-badge').textContent = `🗑 ${state.discardedCount}`;
+      document.getElementById('final-showdown-banner').classList.toggle('hidden', !state.isFinalShowdown);
+      document.getElementById('game-ticker').textContent = state.ticker || '';
+
+      // Players Strip with Speech Bubbles
+      const pBar = document.getElementById('game-players-bar');
+      pBar.innerHTML = '';
+      state.players.forEach((p, idx) => {
+        const isTurn = idx === state.activeTurnIndex && state.phase === 'PLAYING';
+        const isSafe = p.finishedRank !== null;
+        const wrap = document.createElement('div');
+        wrap.className = 'relative shrink-0';
+
+        const bubbleHTML = (p.speech && p.speech.text) ? `
+          <div class="speech-bubble absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full bg-amber-300 text-slate-950 text-[10px] font-black shadow-lg z-20">
+            ${p.speech.text}
+          </div>
+        ` : '';
+
+        wrap.innerHTML = `
+          ${bubbleHTML}
+          <div class="px-3 py-1.5 rounded-xl border flex items-center gap-2 transition ${
+            isTurn ? 'bg-amber-400/20 border-amber-400 turn-glow' :
+            isSafe ? 'bg-emerald-950/70 border-emerald-400/40 opacity-75' :
+            'bg-slate-900/85 border-white/10'
+          }">
+            <div class="w-7 h-7 rounded-full bg-slate-800 border border-white/15 flex items-center justify-center text-xs font-bold text-amber-300">
+              ${p.isBot ? '🤖' : p.name.charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <div class="text-xs font-bold ${isTurn ? 'text-amber-300' : 'text-white'} leading-tight">
+                ${p.name}${p.id === myId ? ' (You)' : ''}
+              </div>
+              <div class="text-[10px] font-semibold ${isSafe ? 'text-emerald-400' : 'text-slate-400'}">
+                ${isSafe ? `SAFE #${p.finishedRank}` : `${p.cardCount} card${p.cardCount !== 1 ? 's' : ''}`}
+              </div>
+            </div>
+          </div>
+        `;
+        pBar.appendChild(wrap);
+      });
+
+      // Active Claim Banner
+      const rankLabel = document.getElementById('claim-rank-label');
+      const lastPlayEl = document.getElementById('claim-last-play');
+      if (state.declaredRank) {
+        rankLabel.textContent = `CURRENT RANK: ${RANK_NAMES[state.declaredRank].toUpperCase()} (${state.declaredRank})`;
+        lastPlayEl.textContent = state.lastPlay
+          ? `Last Play: ${state.lastPlay.playerName} claimed ${state.lastPlay.count} ${RANK_NAMES[state.lastPlay.declaredRank]}`
+          : 'Ongoing round';
+      } else {
+        rankLabel.textContent = 'NEW ROUND';
+        lastPlayEl.textContent = 'Lead with 2+ cards & declare any rank!';
+      }
+
+      // Center Pile Visual
+      const stack = document.getElementById('pile-stack-visual');
+      stack.innerHTML = '';
+      const visualCount = Math.min(state.pileCount, 6);
+      if (visualCount === 0) {
+        stack.innerHTML = `<div class="w-[62px] h-[90px] rounded-xl border-2 border-dashed border-amber-400/30 flex items-center justify-center text-[10px] text-amber-300/40 font-black">EMPTY</div>`;
+      } else {
+        for (let i = 0; i < visualCount; i++) {
+          const cb = document.createElement('div');
+          const rot = (i - 2.5) * 4;
+          cb.className = 'card-back absolute inset-0' + (i === visualCount - 1 ? ' pile-throw-anim' : '');
+          cb.style.setProperty('--rot', `${rot}deg`);
+          cb.style.transform = `translate(${i * 1.5}px, ${-i * 1.5}px) rotate(${rot}deg)`;
+          stack.appendChild(cb);
+        }
+      }
+      document.getElementById('pile-count-badge').textContent = state.pileCount;
+      document.getElementById('pile-text-count').textContent = `${state.pileCount} Card${state.pileCount !== 1 ? 's' : ''}`;
+
+      // Turn Pill
+      const activePlayer = state.players[state.activeTurnIndex];
+      const isMyTurn = activePlayer && activePlayer.id === myId && state.phase === 'PLAYING';
+      const pill = document.getElementById('turn-status-pill');
+
+      if (isMyTurn) {
+        pill.textContent = state.declaredRank
+          ? `🔥 YOUR TURN — Add ${RANK_NAMES[state.declaredRank]}, Check, or Skip!`
+          : `🔥 YOUR TURN TO LEAD — Select 2+ cards & Declare!`;
+        pill.className = 'mt-3 px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 text-xs font-black tracking-wide shadow-lg';
+      } else if (activePlayer) {
+        pill.textContent = `⏳ Waiting for ${activePlayer.name}...`;
+        pill.className = 'mt-3 px-4 py-1.5 rounded-full bg-slate-900/85 border border-white/15 text-slate-200 text-xs font-semibold';
+      }
+
+      renderMyHand();
+      renderActionBar(state, isMyTurn);
+    }
+
+    function createCardHTML(card, extraClass = '', badgeNum = null) {
+      const colorClass = card.color === 'red' ? 'card-red' : 'card-black';
+      const badgeHTML = badgeNum !== null ? `<div class="sel-badge">${badgeNum}</div>` : '';
+      return `
+        <div class="playing-card ${colorClass} ${extraClass}" data-id="${card.id}">
+          ${badgeHTML}
+          <div class="text-left leading-none">
+            <div class="text-base font-black tracking-tight">${card.rank}</div>
+            <div class="text-xs -mt-0.5">${card.suit}</div>
+          </div>
+          <div class="text-center text-3xl leading-none drop-shadow-sm">${card.suit}</div>
+          <div class="text-right leading-none rotate-180">
+            <div class="text-base font-black tracking-tight">${card.rank}</div>
+            <div class="text-xs -mt-0.5">${card.suit}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMyHand() {
+      const container = document.getElementById('player-hand-container');
+      container.innerHTML = '';
+
+      if (myHand.length === 0) {
+        container.innerHTML = `<div class="w-full text-center text-xs text-emerald-300/70 font-bold py-10">No cards left in your hand!</div>`;
+      } else {
+        myHand.forEach((card, idx) => {
+          const selPos = selectedCardIds.indexOf(card.id);
+          const isSel = selPos !== -1;
+          const wrap = document.createElement('div');
+          wrap.innerHTML = createCardHTML(card, isSel ? 'selected' : '', isSel ? (selPos + 1) : null);
+          const el = wrap.firstElementChild;
+          el.style.zIndex = idx + 1;
+
+          el.addEventListener('click', () => {
+            playSound('tap');
+            const pos = selectedCardIds.indexOf(card.id);
+            if (pos !== -1) selectedCardIds.splice(pos, 1);
+            else selectedCardIds.push(card.id);
+            renderMyHand();
+            if (currentPublicState) {
+              const ap = currentPublicState.players[currentPublicState.activeTurnIndex];
+              renderActionBar(currentPublicState, ap && ap.id === myId && currentPublicState.phase === 'PLAYING');
+            }
+          });
+          container.appendChild(el);
+        });
+      }
+
+      document.getElementById('selected-count').textContent = selectedCardIds.length;
+    }
+
+    function renderActionBar(state, isMyTurn) {
+      const bar = document.getElementById('action-bar');
+      bar.innerHTML = '';
+
+      if (!isMyTurn) {
+        bar.className = 'grid grid-cols-1 mt-1';
+        bar.innerHTML = `<button disabled class="py-3.5 rounded-xl bg-slate-900/75 border border-white/10 text-slate-400 font-bold text-sm">Waiting for your turn...</button>`;
+        return;
+      }
+
+      // CASE A: LEADING A NEW ROUND
+      if (state.declaredRank === null) {
+        // Edge case: 3+ players and player only has 1 card left
+        if (!state.isFinalTwo && myHand.length === 1) {
+          bar.className = 'grid grid-cols-1 mt-1';
+          bar.innerHTML = `
+            <button id="act-skip-lead" class="py-3.5 rounded-xl btn-slate font-black text-sm uppercase">
+              Skip Lead (Need 2+ cards to lead)
+            </button>
+          `;
+          document.getElementById('act-skip-lead').onclick = () => {
+            playSound('tap');
+            sendToHost({ type: 'SKIP_LEAD', playerId: myId });
+          };
+          return;
+        }
+
+        const minReq = (state.isFinalTwo && myHand.length === 1) ? 1 : 2;
+        const canLead = selectedCardIds.length >= minReq;
+        bar.className = 'grid grid-cols-1 mt-1';
+        bar.innerHTML = `
+          <button id="act-play-declare" ${canLead ? '' : 'disabled'}
+            class="py-3.5 rounded-xl btn-gold font-black text-sm tracking-wide uppercase disabled:opacity-40 disabled:pointer-events-none">
+            ${canLead ? `Play & Declare (${selectedCardIds.length} Cards)` : `Select at least ${minReq} cards to Lead`}
+          </button>
+        `;
+        document.getElementById('act-play-declare').onclick = openRankPicker;
+        return;
+      }
+
+      // CASE B: CONTINUING AN ONGOING ROUND
+      bar.className = 'grid grid-cols-3 gap-2 mt-1';
+      const canAdd = selectedCardIds.length >= 1;
+      const canCheck = state.canCheck;
+      const rName = RANK_NAMES[state.declaredRank];
+      const skipLabel = state.isFinalShowdown ? 'Skip (Lose)' : 'Skip';
+      const skipClass = state.isFinalShowdown ? 'btn-crimson' : 'btn-slate';
+
+      bar.innerHTML = `
+        <button id="act-add" ${canAdd ? '' : 'disabled'}
+          class="py-3.5 px-1 rounded-xl btn-emerald font-black text-[11px] sm:text-xs uppercase leading-tight disabled:opacity-35 disabled:pointer-events-none">
+          ${canAdd ? `Add ${selectedCardIds.length} ${rName}` : `Add ${rName}`}
+        </button>
+        <button id="act-check" ${canCheck ? '' : 'disabled'}
+          class="py-3.5 px-1 rounded-xl btn-crimson font-black text-[11px] sm:text-xs uppercase leading-tight disabled:opacity-30 disabled:pointer-events-none">
+          🚨 Check Bluff!
+        </button>
+        <button id="act-skip" class="py-3.5 px-1 rounded-xl ${skipClass} font-black text-[11px] sm:text-xs uppercase leading-tight">
+          ${skipLabel}
+        </button>
+      `;
+
+      document.getElementById('act-add').onclick = () => {
+        playSound('throw');
+        sendToHost({ type: 'ADD', playerId: myId, cardIds: [...selectedCardIds] });
+        selectedCardIds = [];
+      };
+      document.getElementById('act-check').onclick = () => {
+        playSound('alarm');
+        sendToHost({ type: 'CHECK', playerId: myId });
+        selectedCardIds = [];
+      };
+      document.getElementById('act-skip').onclick = () => {
+        playSound('tap');
+        sendToHost({ type: 'SKIP', playerId: myId });
+        selectedCardIds = [];
+      };
+    }
+
+    function renderRevealModal(data) {
+      const modal = document.getElementById('modal-reveal');
+      const badge = document.getElementById('reveal-badge');
+      const title = document.getElementById('reveal-title');
+      const sub = document.getElementById('reveal-subtitle');
+      const cardsBox = document.getElementById('reveal-cards-container');
+      const outcome = document.getElementById('reveal-outcome');
+
+      if (data.wasLie) {
+        badge.textContent = '🚨 BLUFF CAUGHT!';
+        badge.className = 'inline-block px-4 py-1 rounded-full text-xs font-black uppercase tracking-widest mb-2 bg-red-600 text-white shadow-lg';
+        title.textContent = `${data.accusedName} was BLUFFING!`;
+      } else {
+        badge.textContent = '✅ TRUTHFUL PLAY!';
+        badge.className = 'inline-block px-4 py-1 rounded-full text-xs font-black uppercase tracking-widest mb-2 bg-emerald-600 text-white shadow-lg';
+        title.textContent = `${data.accusedName} told the TRUTH!`;
+      }
+
+      sub.textContent = `${data.checkerName} checked • Claimed: ${RANK_NAMES[data.declaredRank]} (${data.declaredRank})`;
+      outcome.textContent = data.resultText;
+
+      cardsBox.innerHTML = '';
+      data.cards.forEach((c, idx) => {
+        const isMatch = c.rank === data.declaredRank;
+        const wrap = document.createElement('div');
+        const extra = `reveal-card ${isMatch ? 'reveal-truth' : 'reveal-lie'}`;
+        wrap.innerHTML = createCardHTML(c, extra, isMatch ? '✓' : '✕');
+        const cardEl = wrap.firstElementChild;
+        cardEl.style.animationDelay = `${idx * 220}ms`;
+        const b = cardEl.querySelector('.sel-badge');
+        if (b) {
+          b.style.background = isMatch ? '#10b981' : '#ef4444';
+          b.style.color = '#ffffff';
+        }
+        cardsBox.appendChild(cardEl);
+        setTimeout(() => playSound('flip'), idx * 220 + 80);
+      });
+
+      modal.classList.remove('hidden');
+    }
+
+    function renderGameOverModal(state) {
+      document.getElementById('gameover-reason').textContent = state.gameOverReason || 'Match finished!';
+      const list = document.getElementById('gameover-standings');
+      list.innerHTML = '';
+
+      state.finishOrder.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between px-4 py-2.5 rounded-xl bg-emerald-950/80 border border-emerald-400/40';
+        row.innerHTML = `
+          <span class="font-bold text-sm text-white">#${item.rank} ${item.name}</span>
+          <span class="text-xs font-black text-amber-300 uppercase">Winner</span>
+        `;
+        list.appendChild(row);
+      });
+
+      if (state.loser) {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between px-4 py-2.5 rounded-xl bg-red-950/70 border border-red-500/40';
+        row.innerHTML = `
+          <span class="font-bold text-sm text-red-200">${state.loser.name}</span>
+          <span class="text-xs font-black text-red-400 uppercase">Loser</span>
+        `;
+        list.appendChild(row);
+      }
+
+      document.getElementById('btn-play-again').classList.toggle('hidden', !isHost);
+      document.getElementById('modal-gameover').classList.remove('hidden');
+    }
+
+    /* ============================================================
+       7. DECLARE YOUR CLAIM MODAL (RANK PICKER)
+    ============================================================ */
+    function openRankPicker() {
+      playSound('tap');
+      pendingDeclaredRank = null;
+      const count = selectedCardIds.length;
+      document.getElementById('rank-picker-subtitle').textContent =
+        `You selected ${count} card${count > 1 ? 's' : ''}. What rank do you want to call them?`;
+
+      document.getElementById('claim-preview-text').textContent = 'Tap any rank above';
+      document.getElementById('claim-honesty-badge').classList.add('hidden');
+      document.getElementById('btn-confirm-declare').disabled = true;
+
+      const grid = document.getElementById('rank-grid');
+      grid.innerHTML = '';
+      RANKS.forEach(r => {
+        const btn = document.createElement('button');
+        btn.dataset.rank = r;
+        btn.className = 'rank-opt-btn py-2.5 px-1 rounded-xl bg-slate-900 border border-white/15 text-white font-black text-base flex flex-col items-center justify-center transition active:scale-95';
+        btn.innerHTML = `
+          <span class="leading-none">${r}</span>
+          <span class="text-[9px] font-semibold text-slate-400 uppercase mt-0.5">${RANK_SHORT[r]}</span>
+        `;
+        btn.onclick = () => selectDeclaredRank(r);
+        grid.appendChild(btn);
+      });
+
+      document.getElementById('modal-rank-picker').classList.remove('hidden');
+    }
+
+    function selectDeclaredRank(rank) {
+      playSound('tap');
+      pendingDeclaredRank = rank;
+
+      document.querySelectorAll('.rank-opt-btn').forEach(btn => {
+        const isSel = btn.dataset.rank === rank;
+        btn.className = isSel
+          ? 'rank-opt-btn py-2.5 px-1 rounded-xl bg-amber-400 border-2 border-amber-200 text-slate-950 font-black text-base flex flex-col items-center justify-center shadow-lg scale-105 transition'
+          : 'rank-opt-btn py-2.5 px-1 rounded-xl bg-slate-900 border border-white/15 text-white font-black text-base flex flex-col items-center justify-center transition active:scale-95';
+        const sub = btn.querySelector('span:last-child');
+        if (sub) sub.className = isSel ? 'text-[9px] font-black text-slate-900 uppercase mt-0.5' : 'text-[9px] font-semibold text-slate-400 uppercase mt-0.5';
+      });
+
+      const count = selectedCardIds.length;
+      document.getElementById('claim-preview-text').textContent = `Claiming: ${count} ${RANK_NAMES[rank]} (${rank})`;
+
+      // Fun private truth/bluff indicator for the player
+      const selectedCards = myHand.filter(c => selectedCardIds.includes(c.id));
+      const isTruth = selectedCards.every(c => c.rank === rank);
+      const badge = document.getElementById('claim-honesty-badge');
+      badge.classList.remove('hidden');
+      if (isTruth) {
+        badge.textContent = '✅ TRUTH';
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+      } else {
+        badge.textContent = '🎭 BLUFF!';
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/50';
+      }
+
+      document.getElementById('btn-confirm-declare').disabled = false;
+    }
+
+    function closeRankPicker() {
+      document.getElementById('modal-rank-picker').classList.add('hidden');
+    }
+
+    document.getElementById('btn-confirm-declare').onclick = () => {
+      if (!pendingDeclaredRank || selectedCardIds.length === 0) return;
+      playSound('throw');
+      closeRankPicker();
+      sendToHost({
+        type: 'PLAY_NEW',
+        playerId: myId,
+        cardIds: [...selectedCardIds],
+        declaredRank: pendingDeclaredRank
+      });
+      selectedCardIds = [];
+      pendingDeclaredRank = null;
+    };
+
+    function openRulesModal() { document.getElementById('modal-rules').classList.remove('hidden'); }
+    function closeRulesModal() { document.getElementById('modal-rules').classList.add('hidden'); }
+
+    /* ============================================================
+       8. EVENT LISTENERS & INITIALIZATION
+    ============================================================ */
+    function leaveRoomToHome() {
+      clearTimeout(botTimer);
+      clearTimeout(revealTimer);
+      if (mqttClient) try { mqttClient.end(true); } catch (e) {}
+      hostState = null;
+      currentPublicState = null;
+      selectedCardIds = [];
+      document.getElementById('modal-gameover').classList.add('hidden');
+      document.getElementById('modal-reveal').classList.add('hidden');
+      switchView('view-home');
+    }
+
+    // Home deck buttons
+    document.querySelectorAll('.home-deck-btn').forEach(btn => {
+      btn.onclick = () => {
+        playSound('tap');
+        homeSelectedDecks = Number(btn.dataset.homeDecks);
+        document.querySelectorAll('.home-deck-btn').forEach(b => {
+          const active = Number(b.dataset.homeDecks) === homeSelectedDecks;
+          b.className = active
+            ? 'home-deck-btn py-2.5 rounded-xl font-bold text-xs border transition bg-amber-400 text-slate-950 border-amber-300 shadow'
+            : 'home-deck-btn py-2.5 rounded-xl font-bold text-xs border transition bg-slate-900/90 text-slate-300 border-white/10';
+        });
+      };
+    });
+
+    document.getElementById('btn-create-room').onclick = () => {
+      const name = document.getElementById('input-name').value.trim();
+      if (!name) { playSound('error'); return showToast('Enter your name first!', 'error'); }
+      playSound('tap');
+      myName = name;
+      isHost = true;
+      currentRoom = uid(5);
+      switchView('view-lobby');
+      initHostRoom(currentRoom, homeSelectedDecks);
+      connectMQTT(currentRoom, () => showToast(`Room ${currentRoom} is live!`, 'success'));
+    };
+
+    document.getElementById('btn-join-room').onclick = () => {
+      const name = document.getElementById('input-name').value.trim();
+      const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+      if (!name) { playSound('error'); return showToast('Enter your name first!', 'error'); }
+      if (code.length < 4) { playSound('error'); return showToast('Enter a valid 5-character code!', 'error'); }
+      playSound('tap');
+      myName = name;
+      isHost = false;
+      currentRoom = code;
+      switchView('view-lobby');
+      document.getElementById('lobby-room-code').textContent = code;
+      connectMQTT(currentRoom, () => {
+        sendToHost({ type: 'JOIN', playerId: myId, name: myName });
+        showToast(`Joining room ${code}...`, 'info');
+      });
+    };
+
+    // Lobby controls
+    document.getElementById('btn-copy-code').onclick = () => copyTextToClipboard(currentRoom);
+    document.getElementById('game-room-badge').onclick = () => copyTextToClipboard(currentRoom);
+
+    document.getElementById('btn-whatsapp-share').onclick = () => {
+      const baseUrl = window.location.origin + window.location.pathname;
+      const inviteUrl = `${baseUrl}?room=${currentRoom}`;
+      const text = `Join my BLUFF Card Game table! ♠️🃏\nRoom Code: *${currentRoom}*\nPlay here: ${inviteUrl}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    };
+
+    document.querySelectorAll('.deck-btn').forEach(btn => {
+      btn.onclick = () => {
+        if (!isHost || !hostState) return;
+        playSound('tap');
+        hostState.deckCount = Number(btn.dataset.decks);
+        broadcastFromHost();
+      };
+    });
+
+    document.getElementById('btn-add-bot').onclick = () => {
+      if (!isHost || !hostState) return;
+      playSound('tap');
+      const botNames = ['Bot Bilal', 'Bot Usman', 'Bot Sara', 'Bot Hamza', 'Bot Ayesha', 'Bot Saad', 'Bot Tariq', 'Bot Hina'];
+      const used = new Set(hostState.players.map(p => p.name));
+      const name = botNames.find(n => !used.has(n)) || `Bot ${hostState.players.length + 1}`;
+      hostState.players.push({
+        id: 'BOT_' + uid(5),
+        name,
+        isHost: false,
+        isBot: true,
+        hand: [],
+        finishedRank: null,
+        speech: null
+      });
+      broadcastFromHost();
+    };
+
+    document.getElementById('btn-start-game').onclick = () => {
+      playSound('tap');
+      startNewGame();
+    };
+
+    document.getElementById('btn-leave-lobby').onclick = leaveRoomToHome;
+    document.getElementById('btn-play-again').onclick = () => { playSound('tap'); startNewGame(); };
+    document.getElementById('btn-back-home').onclick = leaveRoomToHome;
+
+    // Sound Toggle
+    document.getElementById('btn-sound-toggle').onclick = () => {
+      soundMuted = !soundMuted;
+      document.getElementById('btn-sound-toggle').textContent = soundMuted ? '🔇' : '🔊';
+      if (!soundMuted) playSound('tap');
+    };
+
+    // Hand Sorting & Clear
+    document.getElementById('btn-sort-rank').onclick = () => {
+      playSound('tap');
+      myHand.sort((a, b) => RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank));
+      renderMyHand();
+    };
+
+    document.getElementById('btn-sort-suit').onclick = () => {
+      playSound('tap');
+      const order = ['♠', '♥', '♣', '♦'];
+      myHand.sort((a, b) => (order.indexOf(a.suit) - order.indexOf(b.suit)) || (RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank)));
+      renderMyHand();
+    };
+
+    document.getElementById('btn-clear-sel').onclick = () => {
+      playSound('tap');
+      selectedCardIds = [];
+      renderMyHand();
+      if (currentPublicState) {
+        const ap = currentPublicState.players[currentPublicState.activeTurnIndex];
+        renderActionBar(currentPublicState, ap && ap.id === myId && currentPublicState.phase === 'PLAYING');
+      }
+    };
+
+    // Auto-fill Room Code from WhatsApp Invite URL (?room=XXXXX)
+    (function checkUrlRoom() {
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = params.get('room');
+      if (roomParam) {
+        document.getElementById('input-room-code').value = roomParam.toUpperCase().slice(0, 5);
+      }
+    })();
+  </script>
+</body>
+</html>
