@@ -4,6 +4,45 @@
 import { RANKS, RANK_NAMES, SUITS, state, uid } from './state.js';
 import { broadcastFromHost, sendHostError, publishEvent } from './network.js';
 
+function createEmptyStats() {
+  return {
+    bluffsAttempted: 0,
+    bluffsCaught: 0,
+    checksWon: 0,
+    checksLost: 0,
+    biggestPickup: 0,
+    totalPickedUp: 0
+  };
+}
+
+function buildMatchSummary() {
+  if (!state.hostState) return null;
+  const players = state.hostState.players;
+  let masterBluffer = null;
+  let topDetective = null;
+  let biggestPile = null;
+  let mostCaught = null;
+
+  players.forEach(p => {
+    const s = p.stats || createEmptyStats();
+    const bluffsSucceeded = Math.max(0, s.bluffsAttempted - s.bluffsCaught);
+    if (bluffsSucceeded > 0 && (!masterBluffer || bluffsSucceeded > masterBluffer.val)) {
+      masterBluffer = { name: p.name, val: bluffsSucceeded };
+    }
+    if (s.checksWon > 0 && (!topDetective || s.checksWon > topDetective.val)) {
+      topDetective = { name: p.name, val: s.checksWon };
+    }
+    if (s.biggestPickup > 0 && (!biggestPile || s.biggestPickup > biggestPile.val)) {
+      biggestPile = { name: p.name, val: s.biggestPickup };
+    }
+    if (s.bluffsCaught > 0 && (!mostCaught || s.bluffsCaught > mostCaught.val)) {
+      mostCaught = { name: p.name, val: s.bluffsCaught };
+    }
+  });
+
+  return { masterBluffer, topDetective, biggestPile, mostCaught };
+}
+
 function pushHistory(text, type = 'info') {
   if (!state.hostState) return;
   if (!state.hostState.history) state.hostState.history = [];
@@ -28,7 +67,8 @@ export function initHostRoom(roomCode, hostName, deckCount, turnDurationSec, the
       isBot: false,
       hand: [],
       finishedRank: null,
-      speech: null
+      speech: null,
+      stats: createEmptyStats()
     }],
     activeTurnIndex: 0,
     pile: [],
@@ -160,7 +200,9 @@ function startGameOnHost() {
     p.hand = [];
     p.finishedRank = null;
     p.speech = null;
+    p.stats = createEmptyStats();
   });
+  state.hostState.matchSummary = null;
 
   let pIdx = 0;
   for (const card of deck) {
@@ -206,6 +248,7 @@ function checkGameOverAfterFinish() {
     clearTimeout(state.botTimer);
     state.hostState.phase = 'GAMEOVER';
     state.hostState.turnEndsAt = 0;
+    state.hostState.matchSummary = buildMatchSummary();
     if (remaining.length === 1) {
       state.hostState.loser = { id: remaining[0].id, name: remaining[0].name, cardsLeft: remaining[0].hand.length };
       state.hostState.gameOverReason = `${remaining[0].name} is the last player holding cards!`;
@@ -255,7 +298,8 @@ export function handleHostIncoming(msg) {
       isBot: false,
       hand: [],
       finishedRank: null,
-      speech: null
+      speech: null,
+      stats: createEmptyStats()
     });
     broadcastFromHost();
     publishEvent({ toast: `${cleanName} joined the table!` });
@@ -295,7 +339,8 @@ export function handleHostIncoming(msg) {
       isBot: true,
       hand: [],
       finishedRank: null,
-      speech: null
+      speech: null,
+      stats: createEmptyStats()
     });
     broadcastFromHost();
     return;
@@ -387,6 +432,10 @@ function handlePlayCards(player, cardIds, declaredRank) {
   }
 
   const rankToUse = isNewRound ? declaredRank : state.hostState.declaredRank;
+  if (!player.stats) player.stats = createEmptyStats();
+  if (thrownCards.some(c => c.rank !== rankToUse)) {
+    player.stats.bluffsAttempted++;
+  }
   state.hostState.declaredRank = rankToUse;
   state.hostState.pile.push(...thrownCards);
   state.hostState.lastPlay = {
@@ -440,6 +489,7 @@ function handleSkip(player) {
     markPlayerFinished(lastThrower);
     state.hostState.phase = 'GAMEOVER';
     state.hostState.turnEndsAt = 0;
+    state.hostState.matchSummary = buildMatchSummary();
     state.hostState.loser = { id: player.id, name: player.name, cardsLeft: player.hand.length };
     state.hostState.gameOverReason = `${player.name} skipped while ${lastThrower.name} had 0 cards!`;
     setPlayerSpeech(player.id, 'Forfeited!');
@@ -542,9 +592,19 @@ function handleCheckBluff(checker) {
   state.revealTimer = setTimeout(() => {
     if (!state.hostState || state.hostState.phase !== 'REVEALING') return;
 
+    if (!checker.stats) checker.stats = createEmptyStats();
+    if (!accused.stats) accused.stats = createEmptyStats();
+
     if (wasLie) {
+      checker.stats.checksWon++;
+      accused.stats.bluffsCaught++;
+      accused.stats.totalPickedUp += pileSize;
+      accused.stats.biggestPickup = Math.max(accused.stats.biggestPickup, pileSize);
       accused.hand.push(...state.hostState.pile);
     } else {
+      checker.stats.checksLost++;
+      checker.stats.totalPickedUp += pileSize;
+      checker.stats.biggestPickup = Math.max(checker.stats.biggestPickup, pileSize);
       checker.hand.push(...state.hostState.pile);
     }
 

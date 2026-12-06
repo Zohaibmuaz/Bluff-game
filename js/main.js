@@ -16,7 +16,8 @@ import {
 } from './ui-hand.js';
 import {
   showView, applyClientState, stopClientTimerLoop, renderActionBar,
-  initPlayerAudioPopoverHandlers, showFloatingReaction, applyTableTheme
+  initPlayerAudioPopoverHandlers, showFloatingReaction, applyTableTheme,
+  shareMatchSummary
 } from './ui-table.js';
 import {
   joinVoiceRoom, leaveVoiceRoom, toggleMic, handleVoiceSignal
@@ -367,6 +368,10 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-close-rules-x').addEventListener('click', () => document.getElementById('modal-rules').classList.add('hidden'));
   document.getElementById('btn-close-rules-ok').addEventListener('click', () => document.getElementById('modal-rules').classList.add('hidden'));
 
+  document.getElementById('btn-share-summary').addEventListener('click', () => {
+    playSound('tap');
+    shareMatchSummary();
+  });
   document.getElementById('btn-play-again').addEventListener('click', () => {
     playSound('tap');
     sendToHost({ type: 'RETURN_LOBBY', playerId: state.myId });

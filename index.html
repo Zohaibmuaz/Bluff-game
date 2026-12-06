@@ -398,7 +398,17 @@
       <h2 class="text-2xl font-black text-amber-300 tracking-tight mb-1">GAME OVER</h2>
       <p id="gameover-reason" class="text-xs text-emerald-300 font-medium mb-4">Match complete!</p>
 
-      <div id="gameover-standings" class="space-y-1.5 mb-5 text-left"></div>
+      <div id="gameover-standings" class="space-y-1.5 mb-3 text-left"></div>
+
+      <!-- Match Stats Highlights -->
+      <div id="gameover-highlights-wrap" class="hidden mb-4 text-left">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">📊 Match Highlights</div>
+        <div id="gameover-highlights" class="grid grid-cols-2 gap-1.5"></div>
+      </div>
+
+      <button id="btn-share-summary" type="button" class="w-full py-2.5 mb-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold text-xs uppercase active:scale-95">
+        📋 Share Match Result
+      </button>
 
       <div class="flex gap-2">
         <button id="btn-play-again" type="button" class="hidden flex-1 py-3 rounded-xl btn-gold font-black text-xs uppercase">

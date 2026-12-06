@@ -206,6 +206,7 @@ export function broadcastFromHost() {
     finishOrder: state.hostState.finishOrder,
     loser: state.hostState.loser,
     gameOverReason: state.hostState.gameOverReason,
+    matchSummary: state.hostState.phase === 'GAMEOVER' ? (state.hostState.matchSummary || null) : null,
     ticker: state.hostState.ticker,
     history: state.hostState.history || []
   };

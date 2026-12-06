@@ -1,7 +1,7 @@
 /* ============================================================
    RESPONSIVE TABLE UI, PLAYER AUDIO POPOVER & GAME RENDERER
 ============================================================ */
-import { RANK_NAMES, state, formatClock, formatTimerLabel, showToast } from './state.js';
+import { RANK_NAMES, state, formatClock, formatTimerLabel, showToast, copyTextToClipboard } from './state.js';
 import { playSound } from './sound.js';
 import { sendToHost } from './network.js';
 import { createCardElement, renderHand, shakeHandArea, openDeclareSheet, closeDeclareSheet } from './ui-hand.js';
@@ -613,6 +613,50 @@ function renderGameOver(pubState) {
     box.appendChild(row);
   }
 
+  const hlWrap = document.getElementById('gameover-highlights-wrap');
+  const hlBox = document.getElementById('gameover-highlights');
+  hlBox.innerHTML = '';
+  const ms = pubState.matchSummary;
+  const cards = [];
+  if (ms) {
+    if (ms.masterBluffer) cards.push({ icon: '🎭', label: 'Master Bluffer', text: `${ms.masterBluffer.name} (${ms.masterBluffer.val})` });
+    if (ms.topDetective) cards.push({ icon: '🕵️', label: 'Top Detective', text: `${ms.topDetective.name} (${ms.topDetective.val})` });
+    if (ms.biggestPile) cards.push({ icon: '📦', label: 'Biggest Pile', text: `${ms.biggestPile.name} (${ms.biggestPile.val} cards)` });
+    if (ms.mostCaught) cards.push({ icon: '🎯', label: 'Most Caught', text: `${ms.mostCaught.name} (${ms.mostCaught.val}×)` });
+  }
+  if (cards.length > 0) {
+    hlWrap.classList.remove('hidden');
+    cards.forEach(c => {
+      const el = document.createElement('div');
+      el.className = 'px-2.5 py-2 rounded-xl bg-slate-900/90 border border-white/10';
+      el.innerHTML = `
+        <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400">${c.icon} ${c.label}</div>
+        <div class="text-[11px] font-black text-amber-300 truncate mt-0.5">${c.text}</div>
+      `;
+      hlBox.appendChild(el);
+    });
+  } else {
+    hlWrap.classList.add('hidden');
+  }
+
   document.getElementById('btn-play-again').classList.toggle('hidden', !state.isHost);
   document.getElementById('modal-gameover').classList.remove('hidden');
+}
+
+export function shareMatchSummary() {
+  const s = state.currentPublicState;
+  if (!s) return;
+  const lines = [`🏆 *Bluff Royal — Match Result* (Room ${s.roomCode})`];
+  (s.finishOrder || []).forEach((f, i) => {
+    const medal = ['🥇', '🥈', '🥉'][i] || `#${f.rank}`;
+    lines.push(`${medal} ${f.name}`);
+  });
+  if (s.loser) lines.push(`💀 Loser: ${s.loser.name} (${s.loser.cardsLeft} cards left)`);
+  const ms = s.matchSummary;
+  if (ms) {
+    if (ms.masterBluffer) lines.push(`🎭 Master Bluffer: ${ms.masterBluffer.name} (${ms.masterBluffer.val})`);
+    if (ms.topDetective) lines.push(`🕵️ Top Detective: ${ms.topDetective.name} (${ms.topDetective.val})`);
+    if (ms.biggestPile) lines.push(`📦 Biggest Pile: ${ms.biggestPile.name} (${ms.biggestPile.val} cards)`);
+  }
+  copyTextToClipboard(lines.join('\n'));
 }
