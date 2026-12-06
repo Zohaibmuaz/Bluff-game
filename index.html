@@ -26,7 +26,7 @@
   <!-- ========================================================= -->
   <!-- VIEW 1: HOME SCREEN                                       -->
   <!-- ========================================================= -->
-  <div id="view-home" class="flex-1 flex flex-col items-center justify-center p-4 overflow-y-auto thin-scroll">
+  <div id="view-home" class="view-anim flex-1 flex flex-col items-center justify-center p-4 overflow-y-auto thin-scroll">
     <div class="w-full max-w-md glass-panel rounded-3xl p-5 sm:p-6 shadow-2xl">
       <!-- Header -->
       <div class="text-center mb-4">
@@ -104,7 +104,7 @@
   <!-- ========================================================= -->
   <!-- VIEW 2: LOBBY SCREEN                                      -->
   <!-- ========================================================= -->
-  <div id="view-lobby" class="hidden flex-1 flex flex-col p-3.5 max-w-2xl w-full mx-auto overflow-hidden">
+  <div id="view-lobby" class="view-anim hidden flex-1 flex flex-col p-3.5 max-w-2xl w-full mx-auto overflow-hidden">
     <div class="flex items-center justify-between mb-3 shrink-0">
       <button id="btn-leave-lobby" type="button" class="px-3 py-1.5 rounded-full glass-pill text-xs font-bold text-slate-200 active:scale-95">
         ← Leave
@@ -182,7 +182,7 @@
   <!-- ========================================================= -->
   <!-- VIEW 3: GAME TABLE (MOBILE + LAPTOP RESPONSIVE)           -->
   <!-- ========================================================= -->
-  <div id="view-game" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden max-w-5xl w-full mx-auto">
+  <div id="view-game" class="view-anim hidden flex-1 flex flex-col min-h-0 overflow-hidden max-w-5xl w-full mx-auto">
 
     <!-- TOP BAR -->
     <header class="h-[44px] px-3 flex items-center justify-between bg-slate-950/85 border-b border-white/10 shrink-0 sm:rounded-b-2xl">
@@ -224,7 +224,7 @@
     <main class="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col items-center justify-center px-3 py-1 relative">
 
       <!-- Standard Play Arena -->
-      <div id="center-play-view" class="w-full max-w-sm flex flex-col items-center text-center my-auto">
+      <div id="center-play-view" class="table-oval w-full max-w-sm rounded-[32px] px-4 py-2.5 sm:py-4 flex flex-col items-center text-center my-auto">
         <div class="px-3 py-0.5 rounded-full glass-pill border-amber-400/35 mb-1">
           <span id="claim-rank-label" class="text-[11px] sm:text-xs font-black tracking-wide text-amber-300 uppercase">
             NEW ROUND — LEAD 2+ CARDS
@@ -272,7 +272,12 @@
 
     <!-- ACTION BAR -->
     <section id="action-bar-container" class="px-3 pb-1.5 shrink-0">
-      <div id="action-bar" class="grid grid-cols-1 gap-2 min-h-[44px]"></div>
+      <div id="your-turn-banner" class="hidden text-center mb-1">
+        <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-[10px] font-black uppercase tracking-widest animate-pulse">
+          ⚡ Your Turn
+        </span>
+      </div>
+      <div id="action-bar" class="grid grid-cols-1 gap-2 min-h-[46px]"></div>
     </section>
 
     <!-- NON-OVERLAPPING CARD HAND TRAY -->
@@ -300,7 +305,7 @@
   <!-- MODAL: DECLARE CLAIM SHEET                                -->
   <!-- ========================================================= -->
   <div id="sheet-declare-backdrop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="w-full max-w-md bg-slate-900 border-t sm:border border-white/15 rounded-t-3xl sm:rounded-3xl p-4 pb-[max(env(safe-area-inset-bottom),16px)] shadow-2xl">
+    <div class="modal-pop w-full max-w-md bg-slate-900 border-t sm:border border-white/15 rounded-t-3xl sm:rounded-3xl p-4 pb-[max(env(safe-area-inset-bottom),16px)] shadow-2xl">
       <div class="flex items-center justify-between mb-2">
         <h3 class="text-sm font-black text-white uppercase tracking-wide">Declare Your Claim</h3>
         <button id="btn-close-declare" type="button" class="w-7 h-7 rounded-full bg-white/10 text-slate-300 text-xs font-bold">✕</button>
@@ -324,7 +329,7 @@
   <!-- MODAL: PER-PLAYER AUDIO & MUTE POPOVER                    -->
   <!-- ========================================================= -->
   <div id="modal-player-audio" class="hidden fixed inset-0 z-[65] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-xs glass-panel rounded-3xl p-4 space-y-3 shadow-2xl">
+    <div class="modal-pop w-full max-w-xs glass-panel rounded-3xl p-4 space-y-3 shadow-2xl">
       <div class="flex items-center justify-between">
         <div>
           <h3 id="pa-player-name" class="text-sm font-black text-white">Player</h3>
@@ -358,7 +363,7 @@
   <!-- MODAL: ACTION HISTORY LOG                                 -->
   <!-- ========================================================= -->
   <div id="modal-history" class="hidden fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-xs glass-panel rounded-3xl p-4 flex flex-col max-h-[70vh] shadow-2xl">
+    <div class="modal-pop w-full max-w-xs glass-panel rounded-3xl p-4 flex flex-col max-h-[70vh] shadow-2xl">
       <div class="flex items-center justify-between mb-3 shrink-0">
         <span class="text-sm font-black text-white">📜 Move History</span>
         <button id="btn-close-history" type="button" class="w-7 h-7 rounded-full bg-white/10 text-slate-300 text-xs font-bold">✕</button>
@@ -371,7 +376,7 @@
   <!-- MODAL: TABLE MENU                                         -->
   <!-- ========================================================= -->
   <div id="modal-menu" class="hidden fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-xs glass-panel rounded-3xl p-4 space-y-2.5 shadow-2xl">
+    <div class="modal-pop w-full max-w-xs glass-panel rounded-3xl p-4 space-y-2.5 shadow-2xl">
       <div class="flex items-center justify-between mb-1">
         <span class="text-sm font-black text-white">Table Menu</span>
         <button id="btn-close-menu" type="button" class="w-7 h-7 rounded-full bg-white/10 text-slate-300 text-xs font-bold">✕</button>
@@ -393,7 +398,7 @@
   <!-- MODAL: GAME OVER                                          -->
   <!-- ========================================================= -->
   <div id="modal-gameover" class="hidden fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="w-full max-w-sm glass-panel border-amber-400/50 rounded-3xl p-5 text-center shadow-2xl">
+    <div class="modal-pop w-full max-w-sm glass-panel border-amber-400/50 rounded-3xl p-5 text-center shadow-2xl">
       <div class="text-4xl mb-1.5">🏆</div>
       <h2 class="text-2xl font-black text-amber-300 tracking-tight mb-1">GAME OVER</h2>
       <p id="gameover-reason" class="text-xs text-emerald-300 font-medium mb-4">Match complete!</p>
@@ -425,7 +430,7 @@
   <!-- MODAL: RULES                                              -->
   <!-- ========================================================= -->
   <div id="modal-rules" class="hidden fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md glass-panel rounded-3xl p-5 max-h-[82vh] flex flex-col">
+    <div class="modal-pop w-full max-w-md glass-panel rounded-3xl p-5 max-h-[82vh] flex flex-col">
       <div class="flex items-center justify-between mb-3 shrink-0">
         <h3 class="text-base font-black text-amber-300">Bluff Royal Rules</h3>
         <button id="btn-close-rules-x" type="button" class="w-7 h-7 rounded-full bg-white/10 text-slate-300 text-xs font-bold">✕</button>

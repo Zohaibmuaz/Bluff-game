@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bluff-royal-v2';
+const CACHE_NAME = 'bluff-royal-v3';
 const ASSETS = [
   './',
   './index.html',

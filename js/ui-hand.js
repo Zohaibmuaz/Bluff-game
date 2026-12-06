@@ -15,7 +15,7 @@ export function createCardElement(card, extraClass = '', badgeText = null) {
   el.className = `playing-card ${colorCls} ${extraClass}`;
   el.innerHTML = `
     <div class="flex flex-col items-start leading-none">
-      <span class="text-xs sm:text-sm font-black tracking-tighter">${card.rank}</span>
+      <span class="text-[13px] sm:text-[15px] font-black tracking-tighter">${card.rank}</span>
       <span class="text-[10px] sm:text-[11px] -mt-0.5">${card.suit}</span>
     </div>
     <div class="text-xl sm:text-2xl text-center leading-none">${card.suit}</div>
@@ -76,10 +76,14 @@ export function renderHand(onActionBarRefresh) {
     return;
   }
 
+  let prevRank = null;
   sorted.forEach(card => {
     const selIndex = state.selectedCardIds.indexOf(card.id);
     const isSel = selIndex !== -1;
-    const el = createCardElement(card, isSel ? 'selected' : '', isSel ? String(selIndex + 1) : null);
+    const rankGapCls = (state.sortMode === 'rank' && prevRank !== null && prevRank !== card.rank) ? 'ml-1.5' : '';
+    prevRank = card.rank;
+    const extraCls = [isSel ? 'selected' : '', rankGapCls].filter(Boolean).join(' ');
+    const el = createCardElement(card, extraCls, isSel ? String(selIndex + 1) : null);
     el.addEventListener('click', () => {
       playSound('tap');
       const now = Date.now();

@@ -479,10 +479,13 @@ export function renderActionBar(pubState) {
   const activeP = pubState.players[pubState.activeTurnIndex];
   const isMyTurn = pubState.phase === 'PLAYING' && activeP && activeP.id === state.myId;
 
+  const turnBanner = document.getElementById('your-turn-banner');
+  if (turnBanner) turnBanner.classList.toggle('hidden', !isMyTurn);
+
   if (!isMyTurn) {
-    bar.className = 'grid grid-cols-1 min-h-[44px]';
+    bar.className = 'grid grid-cols-1 min-h-[46px]';
     const pill = document.createElement('div');
-    pill.className = 'w-full h-[44px] rounded-xl bg-slate-900/90 border border-white/10 flex items-center justify-center text-xs font-bold text-slate-300';
+    pill.className = 'w-full h-[46px] rounded-xl bg-slate-900/90 border border-white/10 flex items-center justify-center text-xs font-bold text-slate-300';
     if (pubState.phase === 'REVEALING') {
       pill.textContent = '👀 Revealing bluff result...';
     } else if (me && me.finishedRank !== null) {
@@ -504,22 +507,22 @@ export function renderActionBar(pubState) {
   const mustSkipLeadClient = isNewRound && state.myHand.length === 1 && othersHaveTwoPlus;
 
   if (isNewRound && mustSkipLeadClient) {
-    bar.className = 'grid grid-cols-1 min-h-[44px]';
+    bar.className = 'grid grid-cols-1 min-h-[46px]';
     const onlySkipBtn = document.createElement('button');
     onlySkipBtn.type = 'button';
-    onlySkipBtn.className = 'w-full h-[44px] rounded-xl btn-neutral font-black text-xs uppercase tracking-wide flex items-center justify-center';
-    onlySkipBtn.textContent = "Skip (1 card — can't lead)";
+    onlySkipBtn.className = 'w-full h-[46px] rounded-xl btn-neutral font-black text-xs uppercase tracking-wide flex items-center justify-center';
+    onlySkipBtn.textContent = "⏭ Skip (1 card — can't lead)";
     onlySkipBtn.addEventListener('click', () => {
       playSound('tap');
       sendToHost({ type: 'SKIP', playerId: state.myId });
     });
     bar.appendChild(onlySkipBtn);
   } else if (isNewRound) {
-    bar.className = 'grid grid-cols-1 min-h-[44px]';
+    bar.className = 'grid grid-cols-1 min-h-[46px]';
     const leadBtn = document.createElement('button');
     leadBtn.type = 'button';
-    leadBtn.className = 'w-full h-[44px] rounded-xl btn-gold font-black text-xs uppercase tracking-wider flex items-center justify-center';
-    leadBtn.textContent = `Play & Declare (${selCount})`;
+    leadBtn.className = 'w-full h-[46px] rounded-xl btn-gold font-black text-xs uppercase tracking-wider flex items-center justify-center';
+    leadBtn.textContent = `🃏 Play & Declare (${selCount})`;
     leadBtn.addEventListener('click', () => {
       const minNeeded = state.myHand.length >= 2 ? 2 : 1;
       if (state.selectedCardIds.length < minNeeded) {
@@ -533,23 +536,23 @@ export function renderActionBar(pubState) {
     });
     bar.appendChild(leadBtn);
   } else if (state.myHand.length === 0) {
-    bar.className = 'grid grid-cols-1 min-h-[44px]';
+    bar.className = 'grid grid-cols-1 min-h-[46px]';
     const onlyCheckBtn = document.createElement('button');
     onlyCheckBtn.type = 'button';
-    onlyCheckBtn.className = 'w-full h-[44px] rounded-xl btn-danger font-black text-xs uppercase tracking-wide flex items-center justify-center';
-    onlyCheckBtn.textContent = 'Check Bluff (no cards left)';
+    onlyCheckBtn.className = 'w-full h-[46px] rounded-xl btn-danger font-black text-xs uppercase tracking-wide flex items-center justify-center';
+    onlyCheckBtn.textContent = '🚨 Check Bluff (no cards left)';
     onlyCheckBtn.addEventListener('click', () => {
       playSound('tap');
       sendToHost({ type: 'CHECK_BLUFF', playerId: state.myId });
     });
     bar.appendChild(onlyCheckBtn);
   } else {
-    bar.className = 'grid grid-cols-3 gap-2 min-h-[44px]';
+    bar.className = 'grid grid-cols-3 gap-2 min-h-[46px]';
 
     const addBtn = document.createElement('button');
     addBtn.type = 'button';
-    addBtn.className = 'h-[44px] rounded-xl btn-emerald font-black text-xs uppercase tracking-wide flex items-center justify-center';
-    addBtn.textContent = `Add (${selCount})`;
+    addBtn.className = 'h-[46px] rounded-xl btn-emerald font-black text-xs uppercase tracking-wide flex items-center justify-center';
+    addBtn.textContent = `➕ Add (${selCount})`;
     addBtn.addEventListener('click', () => {
       if (state.selectedCardIds.length < 1) {
         playSound('error');
@@ -570,8 +573,8 @@ export function renderActionBar(pubState) {
 
     const checkBtn = document.createElement('button');
     checkBtn.type = 'button';
-    checkBtn.className = 'h-[44px] rounded-xl btn-danger font-black text-xs uppercase tracking-wide flex items-center justify-center';
-    checkBtn.textContent = 'Check Bluff';
+    checkBtn.className = 'h-[46px] rounded-xl btn-danger font-black text-xs uppercase tracking-wide flex items-center justify-center';
+    checkBtn.textContent = '🚨 Check';
     checkBtn.addEventListener('click', () => {
       playSound('tap');
       sendToHost({ type: 'CHECK_BLUFF', playerId: state.myId });
@@ -580,10 +583,10 @@ export function renderActionBar(pubState) {
 
     const skipBtn = document.createElement('button');
     skipBtn.type = 'button';
-    skipBtn.className = `h-[44px] rounded-xl font-black text-xs uppercase tracking-wide flex items-center justify-center ${
+    skipBtn.className = `h-[46px] rounded-xl font-black text-xs uppercase tracking-wide flex items-center justify-center ${
       isSkipForfeit ? 'bg-red-950 border border-red-400/70 text-red-200' : 'btn-neutral'
     }`;
-    skipBtn.textContent = isSkipForfeit ? 'Skip (Forfeit)' : 'Skip';
+    skipBtn.textContent = isSkipForfeit ? '⏭ Forfeit' : '⏭ Skip';
     skipBtn.addEventListener('click', () => {
       playSound('tap');
       sendToHost({ type: 'SKIP', playerId: state.myId });
