@@ -22,7 +22,55 @@ import {
   joinVoiceRoom, leaveVoiceRoom, toggleMic, handleVoiceSignal
 } from './voice.js';
 
+let joinRetryTimer = null;
+
+function stopJoinRetry() {
+  if (joinRetryTimer) {
+    clearInterval(joinRetryTimer);
+    joinRetryTimer = null;
+  }
+}
+
+function startGuestJoinFlow(roomCode) {
+  stopJoinRetry();
+  state.currentPublicState = null;
+  document.getElementById('lobby-room-code').textContent = roomCode;
+  document.getElementById('lobby-player-count').textContent = '...';
+  document.getElementById('lobby-players-list').innerHTML =
+    '<div class="text-xs text-amber-300/90 font-semibold text-center py-6 animate-pulse">Connecting to Host...</div>';
+  showView('view-lobby');
+
+  let attempts = 0;
+  connectMQTT(roomCode, () => {
+    joinVoiceRoom();
+    sendToHost({ type: 'JOIN', playerId: state.myId, name: state.myName });
+
+    stopJoinRetry();
+    joinRetryTimer = setInterval(() => {
+      if (state.currentPublicState || !state.currentRoom || state.isHost) {
+        stopJoinRetry();
+        return;
+      }
+      attempts++;
+      if (attempts === 4) {
+        // Fallback to alternate broker if host ended up on the other broker
+        state.brokerIndex++;
+        connectMQTT(roomCode, () => {
+          joinVoiceRoom();
+          sendToHost({ type: 'JOIN', playerId: state.myId, name: state.myName });
+        }, 1);
+      } else if (attempts <= 10) {
+        sendToHost({ type: 'JOIN', playerId: state.myId, name: state.myName });
+      } else {
+        stopJoinRetry();
+        showToast('Host not responding. Check Room Code or ask Host to refresh.', 'error');
+      }
+    }, 1500);
+  });
+}
+
 function leaveRoomToHome(wipeSession = true) {
+  stopJoinRetry();
   leaveVoiceRoom(true);
   stopHostTurnTimer();
   stopClientTimerLoop();
@@ -87,12 +135,7 @@ function attemptRejoin(saved) {
     return;
   }
 
-  showView('view-lobby');
-  showToast(`Rejoining ${state.currentRoom}...`, 'info');
-  connectMQTT(state.currentRoom, () => {
-    joinVoiceRoom();
-    sendToHost({ type: 'JOIN', playerId: state.myId, name: state.myName });
-  });
+  startGuestJoinFlow(state.currentRoom);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -178,11 +221,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.currentRoom = codeVal;
     saveSession();
 
-    showView('view-lobby');
-    connectMQTT(state.currentRoom, () => {
-      joinVoiceRoom();
-      sendToHost({ type: 'JOIN', playerId: state.myId, name: state.myName });
-    });
+    startGuestJoinFlow(state.currentRoom);
   });
 
   document.getElementById('btn-leave-lobby').addEventListener('click', () => leaveRoomToHome(true));

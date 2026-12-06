@@ -386,13 +386,27 @@ function renderInlineReveal(data) {
   verdict.textContent = data.resultText;
 
   cardsRow.innerHTML = '';
-  data.cards.forEach(c => {
-    const isMatch = c.rank === data.declaredRank;
-    const cardEl = createCardElement(c, '');
-    cardEl.style.transform = 'scale(0.84)';
-    cardEl.style.border = isMatch ? '2px solid #10b981' : '2px solid #ef4444';
-    cardsRow.appendChild(cardEl);
-  });
+  if (data.isPrivate || !data.cards || data.cards.length === 0) {
+    const count = data.cardCount || 0;
+    for (let i = 0; i < Math.min(count, 6); i++) {
+      const back = document.createElement('div');
+      back.className = 'card-back';
+      back.style.transform = 'scale(0.75)';
+      cardsRow.appendChild(back);
+    }
+    const privNote = document.createElement('div');
+    privNote.className = 'w-full text-[10px] font-bold text-slate-400 mt-1';
+    privNote.textContent = `🔒 Private Check — Only ${data.checkerName} sees the cards`;
+    cardsRow.appendChild(privNote);
+  } else {
+    data.cards.forEach(c => {
+      const isMatch = c.rank === data.declaredRank;
+      const cardEl = createCardElement(c, '');
+      cardEl.style.transform = 'scale(0.84)';
+      cardEl.style.border = isMatch ? '2px solid #10b981' : '2px solid #ef4444';
+      cardsRow.appendChild(cardEl);
+    });
+  }
 }
 
 export function renderActionBar(pubState) {

@@ -8,6 +8,7 @@
 import { TOPIC_PREFIX, state, showToast } from './state.js';
 
 const ICE_SERVERS = {
+  iceCandidatePoolSize: 4,
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
@@ -31,6 +32,8 @@ let localMicStream = null;
 let vadCtx = null;
 let localVad = null;
 let vadTimer = null;
+let meshHealTimer = null;
+let audioUnlockBound = false;
 
 // peerId -> { pc, audioEl, sender, pendingCandidates, vad, lastSpokeTs }
 const peers = new Map();
@@ -77,10 +80,25 @@ function getRmsLevel(vadObj) {
   return Math.sqrt(sum / vadObj.data.length);
 }
 
-function publishVoice(payload) {
+function publishVoice(payload, qos = 1) {
   if (state.mqttClient && state.mqttClient.connected && state.currentRoom) {
-    state.mqttClient.publish(`${TOPIC_PREFIX}/${state.currentRoom}/voice`, JSON.stringify(payload));
+    state.mqttClient.publish(`${TOPIC_PREFIX}/${state.currentRoom}/voice`, JSON.stringify(payload), { qos });
   }
+}
+
+export function resumeAllPeerAudio() {
+  peers.forEach(p => {
+    if (p.audioEl && p.audioEl.paused) {
+      p.audioEl.play().catch(() => {});
+    }
+  });
+}
+
+function isPeerHealthy(peerId) {
+  const p = peers.get(peerId);
+  if (!p || !p.pc) return false;
+  const st = p.pc.connectionState;
+  return st === 'new' || st === 'connecting' || st === 'connected';
 }
 
 export function isMicOn() {
@@ -120,15 +138,28 @@ export function joinVoiceRoom() {
   peersInVoice.add(state.myId);
   startVadLoop();
   updateMicButtonsUI();
-  publishVoice({ type: 'voice-join', from: state.myId, micOn: micEnabled });
+  publishVoice({ type: 'voice-join', from: state.myId, micOn: micEnabled }, 1);
+
+  if (!audioUnlockBound) {
+    audioUnlockBound = true;
+    document.addEventListener('pointerdown', resumeAllPeerAudio, { passive: true });
+  }
+
+  clearInterval(meshHealTimer);
+  meshHealTimer = setInterval(() => {
+    if (!voiceRoomActive || !state.mqttClient || !state.mqttClient.connected) return;
+    publishVoice({ type: 'voice-ping', from: state.myId, micOn: micEnabled }, 0);
+  }, 6000);
 }
 
 export function leaveVoiceRoom(notify = true) {
   if (notify && voiceRoomActive) {
-    publishVoice({ type: 'voice-leave', from: state.myId });
+    publishVoice({ type: 'voice-leave', from: state.myId }, 1);
   }
   clearInterval(vadTimer);
   vadTimer = null;
+  clearInterval(meshHealTimer);
+  meshHealTimer = null;
 
   if (localVad && localVad.src) {
     try { localVad.src.disconnect(); } catch (e) {}
@@ -355,7 +386,7 @@ function createPeerConnection(peerId, isInitiator) {
 
   pc.onicecandidate = (e) => {
     if (e.candidate) {
-      publishVoice({ type: 'voice-ice', from: state.myId, targetId: peerId, candidate: e.candidate });
+      publishVoice({ type: 'voice-ice', from: state.myId, targetId: peerId, candidate: e.candidate }, 0);
     }
   };
 
@@ -402,17 +433,19 @@ export async function handleVoiceSignal(data) {
   if (!data || !data.from || data.from === state.myId) return;
   const from = data.from;
 
-  if (data.type === 'voice-join') {
+  if (data.type === 'voice-join' || data.type === 'voice-ping') {
     peersInVoice.add(from);
     if (data.micOn) peerMicOn.add(from);
     else peerMicOn.delete(from);
     refreshVoiceBadges();
 
     if (!voiceRoomActive) return;
-    if (state.myId < from) {
-      createPeerConnection(from, true);
-    } else {
-      publishVoice({ type: 'voice-here', from: state.myId, targetId: from, micOn: micEnabled });
+    if (!isPeerHealthy(from)) {
+      if (state.myId < from) {
+        createPeerConnection(from, true);
+      } else {
+        publishVoice({ type: 'voice-here', from: state.myId, targetId: from, micOn: micEnabled }, 1);
+      }
     }
   } else if (data.type === 'voice-here' && data.targetId === state.myId) {
     peersInVoice.add(from);
@@ -420,7 +453,7 @@ export async function handleVoiceSignal(data) {
     else peerMicOn.delete(from);
     refreshVoiceBadges();
 
-    if (voiceRoomActive && state.myId < from && !peers.has(from)) {
+    if (voiceRoomActive && state.myId < from && !isPeerHealthy(from)) {
       createPeerConnection(from, true);
     }
   } else if (data.type === 'voice-offer' && data.targetId === state.myId) {
