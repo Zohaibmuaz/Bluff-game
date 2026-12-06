@@ -5,6 +5,10 @@ import { RANKS, RANK_NAMES, SUITS, state, showToast } from './state.js';
 import { playSound } from './sound.js';
 import { sendToHost } from './network.js';
 
+let lastCardTapId = null;
+let lastCardTapTs = 0;
+const DOUBLE_TAP_MS = 320;
+
 export function createCardElement(card, extraClass = '', badgeText = null) {
   const el = document.createElement('div');
   const colorCls = card.color === 'red' ? 'card-red' : 'card-black';
@@ -78,10 +82,24 @@ export function renderHand(onActionBarRefresh) {
     const el = createCardElement(card, isSel ? 'selected' : '', isSel ? String(selIndex + 1) : null);
     el.addEventListener('click', () => {
       playSound('tap');
-      if (isSel) {
-        state.selectedCardIds = state.selectedCardIds.filter(id => id !== card.id);
+      const now = Date.now();
+      const isFastDouble = lastCardTapId === card.id && (now - lastCardTapTs) < DOUBLE_TAP_MS;
+
+      if (isFastDouble) {
+        lastCardTapId = null;
+        lastCardTapTs = 0;
+        const sameRankIds = state.myHand.filter(c => c.rank === card.rank).map(c => c.id);
+        sameRankIds.forEach(id => {
+          if (!state.selectedCardIds.includes(id)) state.selectedCardIds.push(id);
+        });
       } else {
-        state.selectedCardIds.push(card.id);
+        lastCardTapId = card.id;
+        lastCardTapTs = now;
+        if (isSel) {
+          state.selectedCardIds = state.selectedCardIds.filter(id => id !== card.id);
+        } else {
+          state.selectedCardIds.push(card.id);
+        }
       }
       renderHand(onActionBarRefresh);
       if (onActionBarRefresh) onActionBarRefresh();
