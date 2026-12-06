@@ -16,7 +16,7 @@ import {
 } from './ui-hand.js';
 import {
   showView, applyClientState, stopClientTimerLoop, renderActionBar,
-  initPlayerAudioPopoverHandlers, showFloatingReaction
+  initPlayerAudioPopoverHandlers, showFloatingReaction, applyTableTheme
 } from './ui-table.js';
 import {
   joinVoiceRoom, leaveVoiceRoom, toggleMic, handleVoiceSignal
@@ -180,6 +180,20 @@ document.addEventListener('DOMContentLoaded', () => {
     refreshRejoinBanner();
   });
 
+  document.querySelectorAll('.theme-pick-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      playSound('tap');
+      state.selectedTheme = btn.dataset.theme;
+      applyTableTheme(state.selectedTheme);
+      document.querySelectorAll('.theme-pick-btn').forEach(b => {
+        const active = b.dataset.theme === state.selectedTheme;
+        b.className = active
+          ? 'theme-pick-btn py-1.5 rounded-xl text-[10px] font-bold border bg-emerald-500/25 border-emerald-400 text-emerald-200 transition'
+          : 'theme-pick-btn py-1.5 rounded-xl text-[10px] font-bold border bg-slate-900/80 border-white/10 text-slate-300 transition';
+      });
+    });
+  });
+
   document.getElementById('btn-create-room').addEventListener('click', () => {
     const nameVal = document.getElementById('input-name').value.trim();
     if (!nameVal) {
@@ -193,7 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.currentRoom = uid(5);
     saveSession();
 
-    initHostRoom(state.currentRoom, state.myName, 1, 60);
+    initHostRoom(state.currentRoom, state.myName, 1, 60, state.selectedTheme);
     showView('view-lobby');
     setConnStatus('connecting');
     connectMQTT(state.currentRoom, () => {
@@ -286,13 +300,36 @@ document.addEventListener('DOMContentLoaded', () => {
     toggleMic();
   });
 
-  // Quick Reactions
+  // Quick Reactions & Funny Taunts
   document.querySelectorAll('.reaction-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       playSound('tap');
       publishReaction(btn.dataset.emoji);
     });
   });
+
+  const tauntMenu = document.getElementById('taunt-menu');
+  document.getElementById('btn-taunt-toggle').addEventListener('click', (e) => {
+    e.stopPropagation();
+    playSound('tap');
+    tauntMenu.classList.toggle('hidden');
+  });
+  document.querySelectorAll('.taunt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      playSound('tap');
+      publishReaction(null, btn.dataset.taunt);
+      tauntMenu.classList.add('hidden');
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (!tauntMenu.classList.contains('hidden') && !e.target.closest('#taunt-menu') && e.target.id !== 'btn-taunt-toggle') {
+      tauntMenu.classList.add('hidden');
+    }
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 
   // Declare Sheet
   document.getElementById('btn-close-declare').addEventListener('click', closeDeclareSheet);

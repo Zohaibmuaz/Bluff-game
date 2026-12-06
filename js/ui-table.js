@@ -138,13 +138,57 @@ export function initPlayerAudioPopoverHandlers() {
   });
 }
 
+export function applyTableTheme(theme) {
+  document.body.classList.remove('theme-emerald', 'theme-midnight', 'theme-crimson', 'theme-cyber');
+  if (theme && theme !== 'emerald') {
+    document.body.classList.add(`theme-${theme}`);
+  }
+}
+
+export function animateFlyingCards(fromEl, toEl, count = 1) {
+  if (!fromEl || !toEl) return;
+  const fr = fromEl.getBoundingClientRect();
+  const tr = toEl.getBoundingClientRect();
+  if (!fr.width || !tr.width) return;
+
+  const startX = fr.left + fr.width / 2 - 22;
+  const startY = fr.top + fr.height / 2 - 31;
+  const dx = (tr.left + tr.width / 2 - 22) - startX;
+  const dy = (tr.top + tr.height / 2 - 31) - startY;
+
+  const total = Math.max(1, Math.min(4, count));
+  for (let i = 0; i < total; i++) {
+    const card = document.createElement('div');
+    card.className = 'flying-card';
+    card.style.left = `${startX}px`;
+    card.style.top = `${startY}px`;
+    card.style.opacity = '1';
+    card.style.transform = `translate(0px, 0px) rotate(${(i - 1) * 8}deg) scale(0.95)`;
+    document.body.appendChild(card);
+
+    setTimeout(() => {
+      requestAnimationFrame(() => {
+        card.style.transform = `translate(${dx + (i - 1) * 5}px, ${dy + (i - 1) * 3}px) rotate(${(i - 1.5) * 14}deg) scale(0.82)`;
+        card.style.opacity = '0.25';
+      });
+    }, i * 55);
+
+    setTimeout(() => card.remove(), 580 + i * 55);
+  }
+}
+
 export function showFloatingReaction(data) {
-  if (!data || !data.playerId || !data.emoji) return;
+  if (!data || !data.playerId || (!data.emoji && !data.text)) return;
   const chip = document.querySelector(`[data-voice-chip="${data.playerId}"]`);
   if (!chip) return;
   const el = document.createElement('div');
-  el.className = 'reaction-float absolute -top-5 left-1/2 text-lg pointer-events-none z-30 drop-shadow';
-  el.textContent = data.emoji;
+  if (data.text) {
+    el.className = 'reaction-float absolute -top-6 left-1/2 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black whitespace-nowrap pointer-events-none z-30 shadow-lg';
+    el.textContent = data.text;
+  } else {
+    el.className = 'reaction-float absolute -top-5 left-1/2 text-lg pointer-events-none z-30 drop-shadow';
+    el.textContent = data.emoji;
+  }
   chip.appendChild(el);
   setTimeout(() => el.remove(), 2200);
 }
@@ -152,6 +196,7 @@ export function showFloatingReaction(data) {
 export function applyClientState(pubState) {
   state.currentPublicState = pubState;
   state.myHand = pubState.myHand || [];
+  if (pubState.theme) applyTableTheme(pubState.theme);
 
   const myCardIdSet = new Set(state.myHand.map(c => c.id));
   state.selectedCardIds = state.selectedCardIds.filter(id => myCardIdSet.has(id));
@@ -324,8 +369,24 @@ export function renderGame(pubState) {
 
     pileBadge.textContent = pubState.pileCount;
     if (pubState.pileCount !== state.lastPileCountRendered) {
-      if (pubState.pileCount > state.lastPileCountRendered) playSound('throw');
+      if (pubState.pileCount > state.lastPileCountRendered && pubState.lastPlay) {
+        playSound('throw');
+        const fromEl = pubState.lastPlay.playerId === state.myId
+          ? document.getElementById('hand-tray-wrapper')
+          : document.querySelector(`[data-voice-chip="${pubState.lastPlay.playerId}"]`);
+        const toEl = document.getElementById('pile-stack-visual');
+        animateFlyingCards(fromEl, toEl, pubState.lastPlay.count);
+      }
       state.lastPileCountRendered = pubState.pileCount;
+    }
+
+    if (pubState.lastPickup && pubState.lastPickup.ts !== state.lastPickupTimestamp) {
+      state.lastPickupTimestamp = pubState.lastPickup.ts;
+      const fromEl = document.getElementById('pile-stack-visual');
+      const toEl = pubState.lastPickup.playerId === state.myId
+        ? document.getElementById('hand-tray-wrapper')
+        : document.querySelector(`[data-voice-chip="${pubState.lastPickup.playerId}"]`);
+      animateFlyingCards(fromEl, toEl, pubState.lastPickup.count);
     }
 
     pileStack.innerHTML = '';

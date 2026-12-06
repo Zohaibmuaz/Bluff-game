@@ -157,8 +157,8 @@ export function sendToHost(payload) {
   }
 }
 
-export function publishReaction(emoji) {
-  const payload = { playerId: state.myId, name: state.myName, emoji, ts: Date.now() };
+export function publishReaction(emoji, text = null) {
+  const payload = { playerId: state.myId, name: state.myName, emoji, text, ts: Date.now() };
   handlers.onReaction(payload);
   if (state.mqttClient && state.mqttClient.connected && state.currentRoom) {
     state.mqttClient.publish(`${TOPIC_PREFIX}/${state.currentRoom}/reactions`, JSON.stringify(payload));
@@ -188,6 +188,7 @@ export function broadcastFromHost() {
     roomCode: state.hostState.roomCode,
     deckCount: state.hostState.deckCount,
     turnDurationSec: state.hostState.turnDurationSec,
+    theme: state.hostState.theme || 'emerald',
     turnRemainingMs: remainingMs,
     players: publicPlayers,
     activeTurnIndex: state.hostState.activeTurnIndex,
@@ -201,6 +202,7 @@ export function broadcastFromHost() {
       declaredRank: state.hostState.lastPlay.declaredRank
     } : null,
     revealData: state.hostState.revealData,
+    lastPickup: state.hostState.lastPickup || null,
     finishOrder: state.hostState.finishOrder,
     loser: state.hostState.loser,
     gameOverReason: state.hostState.gameOverReason,

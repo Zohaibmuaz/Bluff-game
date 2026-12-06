@@ -13,12 +13,13 @@ function pushHistory(text, type = 'info') {
   }
 }
 
-export function initHostRoom(roomCode, hostName, deckCount, turnDurationSec) {
+export function initHostRoom(roomCode, hostName, deckCount, turnDurationSec, theme = 'emerald') {
   state.hostState = {
     phase: 'LOBBY',
     roomCode,
     deckCount: deckCount || 1,
     turnDurationSec: turnDurationSec || 60,
+    theme: theme || 'emerald',
     turnEndsAt: 0,
     players: [{
       id: state.myId,
@@ -272,6 +273,14 @@ export function handleHostIncoming(msg) {
   if (msg.type === 'SET_TIMER' && msg.playerId === state.myId && state.hostState.phase === 'LOBBY') {
     if ([30, 60, 120].includes(msg.turnDurationSec)) {
       state.hostState.turnDurationSec = msg.turnDurationSec;
+      broadcastFromHost();
+    }
+    return;
+  }
+
+  if (msg.type === 'SET_THEME' && msg.playerId === state.myId && state.hostState.phase === 'LOBBY') {
+    if (['emerald', 'midnight', 'crimson', 'cyber'].includes(msg.theme)) {
+      state.hostState.theme = msg.theme;
       broadcastFromHost();
     }
     return;
@@ -539,6 +548,11 @@ function handleCheckBluff(checker) {
       checker.hand.push(...state.hostState.pile);
     }
 
+    state.hostState.lastPickup = {
+      playerId: wasLie ? accused.id : checker.id,
+      count: pileSize,
+      ts: Date.now()
+    };
     state.hostState.pile = [];
     state.hostState.declaredRank = null;
     state.hostState.lastPlay = null;
